@@ -1800,7 +1800,7 @@ $('bM').onclick=ev=>{if(ev&&ev.preventDefault)ev.preventDefault();
   $('bM').classList.add('on');
   if(first){map.setView(myPos,16);first=false}
     updNav()},
-  e=>{toast('خطای GPS: '+(e.code===1?'مرورگر اجازه موقعیت نداده (تنظیمات سایت یا آدرس ناامن)':e.code===2?'موقعیت در دسترس نیست؛ فضای باز را امتحان کنید':'زمان دریافت موقعیت تمام شد'),7000);if(watchId!==null)navigator.geolocation.clearWatch(watchId);$('gps').textContent='GPS خاموش';$('gps').className='pill off';watchId=null;first=true;$('bM').classList.remove('on')},
+  e=>{if(typeof gpsGuide==='function')gpsGuide(e);else toast('خطای GPS: '+(e.code===1?'مرورگر اجازه موقعیت نداده (تنظیمات سایت یا آدرس ناامن)':e.code===2?'موقعیت در دسترس نیست؛ فضای باز را امتحان کنید':'زمان دریافت موقعیت تمام شد'),7000);if(watchId!==null)navigator.geolocation.clearWatch(watchId);$('gps').textContent='GPS خاموش';$('gps').className='pill off';watchId=null;first=true;$('bM').classList.remove('on')},
   {enableHighAccuracy:true,maximumAge:2000,timeout:120000})};
 
 
@@ -9313,6 +9313,73 @@ if(D){if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',init,{on
 if(typeof window!=='undefined')window.GN_DASH={open,close,refresh:run};
 })();
 
+</script>
+
+<script>
+/* ===== v52: راهنمای کاربرپسند GPS — پیام روشن، تلاش خودکار، باز کردن تنظیمات موقعیت (APK) و پرسش مجوز در اولین اجرا ===== */
+(function(){
+ var NATIVE=false;try{NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())}catch(e){}
+ var css=document.createElement('style');
+ css.textContent='#gpsGd{position:fixed;inset:0;z-index:30000;background:rgba(10,30,26,.62);display:none;align-items:center;justify-content:center;padding:18px;direction:rtl;font-family:inherit}'
+ +'#gpsGd.show{display:flex}#gpsGd .gb{background:#fff;color:#17261f;border-radius:18px;max-width:380px;width:100%;max-height:90vh;overflow:auto;padding:20px 18px 16px;box-shadow:0 14px 44px rgba(0,0,0,.4);text-align:right}'
+ +'html[data-theme=dark] #gpsGd .gb{background:#23272f;color:#e8eaed}#gpsGd .gi{font-size:40px;text-align:center;line-height:1}#gpsGd h3{margin:8px 0 4px;text-align:center;font-size:18px}'
+ +'#gpsGd .gt{font-size:14px;line-height:1.9;margin:6px 0}#gpsGd ol{margin:6px 0;padding:0 24px 0 0;list-style-type:persian;font-size:14px;line-height:2}'
+ +'#gpsGd .gs{font-size:12.5px;margin:8px 0;padding:8px 10px;border-radius:10px;background:#eef7f3;color:#0b3d2e;text-align:center}'
+ +'html[data-theme=dark] #gpsGd .gs{background:#2a3430;color:#cfeee2}#gpsGd .gr{display:flex;flex-direction:column;gap:8px;margin-top:10px}'
+ +'#gpsGd button{min-height:48px;border:0;border-radius:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;padding:10px 12px}'
+ +'#gpsGd .p{background:linear-gradient(145deg,#2a9d8f,#1f6f5c);color:#fff}#gpsGd .g{background:#e8f1ee;color:#1f6f5c}html[data-theme=dark] #gpsGd .g{background:#2d3139;color:#9fe0c8}';
+ document.head.appendChild(css);
+ var box=null,timer=0,busy=false,cur=null;
+ function el(){if(box)return box;box=document.createElement('div');box.id='gpsGd';box.setAttribute('role','alertdialog');box.setAttribute('aria-modal','true');document.body.appendChild(box);return box}
+ function esc(s){return String(s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+ function t(m,d){try{if(typeof toast==='function')toast(m,d||3500)}catch(e){}}
+ function stop(){clearInterval(timer);timer=0;busy=false}
+ function close(){stop();if(box)box.classList.remove('show')}
+ function openSettings(){
+  try{var P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.NativeSettings;
+   if(P&&P.open){var r=P.open({optionAndroid:'location',optionIOS:'app'});if(r&&r.catch)r.catch(function(){t('تنظیمات باز نشد؛ از «تنظیمات گوشی ← موقعیت مکانی» روشن کنید',6000)});return}}catch(e){}
+  t('از «تنظیمات گوشی ← موقعیت مکانی (Location)» آن را روشن کنید',6000)}
+ function probe(ok){
+  if(busy||!navigator.geolocation)return;busy=true;
+  navigator.geolocation.getCurrentPosition(function(){busy=false;ok()},function(e){busy=false;cur=e&&e.code||cur},{enableHighAccuracy:true,timeout:8000,maximumAge:0})}
+ function startAuto(onOk){stop();timer=setInterval(function(){probe(function(){stop();onOk()})},3000);probe(function(){stop();onOk()})}
+ function body(code){
+  var st=code===1?'denied':code===3?'timeout':'off';
+  var ttl={denied:'اجازه‌ی موقعیت داده نشده',off:'موقعیت مکانی (GPS) گوشی خاموش است',timeout:'هنوز موقعیتی پیدا نشد'}[st];
+  var ic={denied:'🔒',off:'📍',timeout:'🛰️'}[st];
+  var steps;
+  if(st==='denied')steps=NATIVE?['دکمه‌ی «باز کردن تنظیمات» را بزنید.','گزینه‌ی «مجوزها (Permissions)» ← «موقعیت مکانی» را باز کنید.','«اجازه فقط هنگام استفاده از برنامه» را انتخاب کنید و برگردید.']
+   :['روی نماد قفل کنار آدرس سایت بزنید.','«مجوزها» یا «Permissions» ← «موقعیت مکانی» را روی «اجازه» بگذارید.','به برنامه برگردید؛ خودکار دوباره بررسی می‌شود.'];
+  else if(st==='off')steps=NATIVE?['دکمه‌ی «باز کردن تنظیمات موقعیت» را بزنید.','کلید «موقعیت مکانی (Location)» را روشن کنید.','به برنامه برگردید؛ خودکار پیدا می‌شود.']
+   :['نوار بالای گوشی را پایین بکشید.','دکمه‌ی «موقعیت مکانی» یا «Location» (🔍📍) را روشن کنید.','به برنامه برگردید؛ خودکار پیدا می‌شود.'];
+  else steps=['به فضای باز یا کنار پنجره بروید.','چند ثانیه صبر کنید؛ بدون اینترنت هم GPS کار می‌کند ولی بار اول کمی طول می‌کشد.','در تنظیمات موقعیت، حالت «دقت بالا» بهتر است.'];
+  var lis=steps.map(function(s){return'<li>'+esc(s)+'</li>'}).join('');
+  var btn=(NATIVE&&st!=='timeout'?'<button type="button" class="p" id="gpsOpen">'+(st==='denied'?'باز کردن تنظیمات برنامه':'باز کردن تنظیمات موقعیت')+'</button>':'')
+   +'<button type="button" class="'+(NATIVE&&st!=='timeout'?'g':'p')+'" id="gpsRetry">تلاش دوباره</button><button type="button" class="g" id="gpsClose">بستن</button>';
+  return'<div class="gb"><div class="gi">'+ic+'</div><h3>'+esc(ttl)+'</h3><div class="gt">برای نمایش جایگاه شما روی نقشه، موقعیت مکانی گوشی باید روشن باشد. <b>اینترنت لازم نیست</b> و موقعیت شما به جایی ارسال نمی‌شود.</div><ol>'+lis+'</ol><div class="gs" id="gpsSt">⏳ برنامه هر چند ثانیه خودش دوباره بررسی می‌کند ...</div><div class="gr">'+btn+'</div></div>'}
+ function ok(){close();t('✔ GPS فعال شد',2500);try{var b=document.getElementById('bM');if(b)b.click()}catch(e){}}
+ window.gpsGuide=function(e){
+  var code=e&&e.code||2;cur=code;var b=el();b.innerHTML=body(code);b.classList.add('show');
+  var o=document.getElementById('gpsOpen');if(o)o.onclick=openSettings;
+  document.getElementById('gpsRetry').onclick=function(){var s=document.getElementById('gpsSt');if(s)s.textContent='⏳ در حال بررسی ...';stop();startAuto(ok)};
+  document.getElementById('gpsClose').onclick=close;
+  startAuto(ok)};
+ /* اولین اجرای APK: پرسش مجوز با توضیح ساده */
+ function firstRun(){
+  if(!NATIVE)return;var K='gn_gps_ok';try{if(localStorage.getItem(K)==='1')return}catch(e){}
+  var tries=0,w=setInterval(function(){
+   if(++tries>600){clearInterval(w);return}
+   if(document.documentElement.classList.contains('gn-locked')||!document.body)return;
+   clearInterval(w);
+   var b=el();b.innerHTML='<div class="gb"><div class="gi">📍</div><h3>اجازه‌ی استفاده از موقعیت مکانی</h3><div class="gt">ژئونگار برای نشان دادن جایگاه شما روی نقشه و ثبت دقیق عوارض به <b>موقعیت مکانی (GPS)</b> گوشی نیاز دارد.<br>• بدون اینترنت هم کار می‌کند.<br>• موقعیت شما فقط روی همین گوشی می‌ماند.<br>در پیام بعدی گوشی، «اجازه فقط هنگام استفاده از برنامه» را بزنید.</div><div class="gr"><button type="button" class="p" id="gpsYes">اجازه می‌دهم</button><button type="button" class="g" id="gpsNo">بعداً</button></div></div>';
+   b.classList.add('show');
+   document.getElementById('gpsNo').onclick=close;
+   document.getElementById('gpsYes').onclick=function(){
+    close();if(!navigator.geolocation)return;
+    navigator.geolocation.getCurrentPosition(function(){try{localStorage.setItem(K,'1')}catch(e){}t('✔ موقعیت مکانی فعال است',2500)},
+     function(e){if(e&&e.code===1){try{localStorage.setItem(K,'0')}catch(x){}}if(e&&e.code!==3)window.gpsGuide(e)},{enableHighAccuracy:true,timeout:15000,maximumAge:0})}},700)}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',firstRun);else firstRun();
+})();
 </script>
 
 </body>
