@@ -829,6 +829,7 @@ html[data-theme=dark] #gnBg{opacity:.45;color:#6fc3a9}
 .camShutter{width:80px;height:80px;border-radius:50%;border:4px solid #fff;background:transparent;padding:4px;cursor:pointer;box-sizing:border-box}
 .camShutter i{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:transform .12s}
 .camShutter:active i{transform:scale(.86)}
+.scIc{width:58px;height:58px;flex:none;background:rgba(255,255,255,.24)}.scIc svg{width:28px;height:28px}.scX{background:rgba(190,40,30,.78)}
 
 /* ===== v52: login — map background (login-bg.jpg, faint), transparent form, no extra frames ===== */
 #gnGate::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:url("login-bg.jpg") center center/contain no-repeat;opacity:0;transition:opacity .4s;filter:brightness(1.1) saturate(.9);mix-blend-mode:multiply}
@@ -1023,7 +1024,7 @@ return new Promise(function(r){res=r})}})();
 <video id="scanV" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
 <div style="position:absolute;left:12%;right:12%;top:30%;height:30%;border:3px solid #fff;border-radius:14px;pointer-events:none;box-shadow:0 0 0 2000px rgba(0,0,0,.35)"></div>
 <div style="position:absolute;top:calc(env(safe-area-inset-top,0px) + 16px);left:0;right:0;text-align:center;color:#fff;font-size:15px">QR یا بارکد خطی (EAN / Code128 / Code39 ...) را داخل کادر بگیرید</div><div id="scanSt"></div>
-<div style="position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);left:0;right:0;display:flex;gap:10px;justify-content:center"><label class="btn g">از عکس<input type="file" id="scanF" accept="image/*" hidden></label><button class="btn r" id="scanX">بستن</button></div></div>
+<div style="position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);left:0;right:0;display:flex;gap:22px;justify-content:center"><label class="camIc scIc" title="انتخاب عکس از گالری برای خواندن QR یا بارکد" aria-label="انتخاب عکس از گالری برای خواندن QR یا بارکد" role="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/></svg><input type="file" id="scanF" accept="image/*" hidden></label><button type="button" class="camIc scIc scX" id="scanX" title="بستن اسکنر و بازگشت" aria-label="بستن اسکنر و بازگشت"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
 
 <div id="sSearch" class="sheet"><h3>جستجو و مختصات</h3>
 <div class="seg" id="srTabs"><button data-p="sr" class="on">جستجو در لایه‌ها</button><button data-p="go">مختصات و ناوبری</button></div>
@@ -9349,21 +9350,19 @@ if(typeof window!=='undefined')window.GN_DASH={open,close,refresh:run};
   var ic={denied:'🔒',off:'📍',timeout:'🛰️'}[st];
   var steps;
   if(st==='denied')steps=NATIVE?['دکمه‌ی «باز کردن تنظیمات» را بزنید.','گزینه‌ی «مجوزها (Permissions)» ← «موقعیت مکانی» را باز کنید.','«اجازه فقط هنگام استفاده از برنامه» را انتخاب کنید و برگردید.']
-   :['روی نماد قفل کنار آدرس سایت بزنید.','«مجوزها» یا «Permissions» ← «موقعیت مکانی» را روی «اجازه» بگذارید.','به برنامه برگردید؛ خودکار دوباره بررسی می‌شود.'];
-  else if(st==='off')steps=NATIVE?['دکمه‌ی «باز کردن تنظیمات موقعیت» را بزنید.','کلید «موقعیت مکانی (Location)» را روشن کنید.','به برنامه برگردید؛ خودکار پیدا می‌شود.']
-   :['نوار بالای گوشی را پایین بکشید.','دکمه‌ی «موقعیت مکانی» یا «Location» (🔍📍) را روشن کنید.','به برنامه برگردید؛ خودکار پیدا می‌شود.'];
+   :['روی نماد قفل کنار آدرس سایت بزنید.','«مجوزها» یا «Permissions» ← «موقعیت مکانی» را روی «اجازه» بگذارید.','به برنامه برگردید و دوباره روی «مختصات من» بزنید.'];
+  else if(st==='off')steps=NATIVE?['دکمه‌ی «باز کردن تنظیمات موقعیت» را بزنید.','کلید «موقعیت مکانی (Location)» را روشن کنید.','به برنامه برگردید و دوباره روی «مختصات من» بزنید.']
+   :['نوار بالای گوشی را پایین بکشید.','دکمه‌ی «موقعیت مکانی» یا «Location» (🔍📍) را روشن کنید.','به برنامه برگردید و دوباره روی «مختصات من» بزنید.'];
   else steps=['به فضای باز یا کنار پنجره بروید.','چند ثانیه صبر کنید؛ بدون اینترنت هم GPS کار می‌کند ولی بار اول کمی طول می‌کشد.','در تنظیمات موقعیت، حالت «دقت بالا» بهتر است.'];
   var lis=steps.map(function(s){return'<li>'+esc(s)+'</li>'}).join('');
   var btn=(NATIVE&&st!=='timeout'?'<button type="button" class="p" id="gpsOpen">'+(st==='denied'?'باز کردن تنظیمات برنامه':'باز کردن تنظیمات موقعیت')+'</button>':'')
-   +'<button type="button" class="'+(NATIVE&&st!=='timeout'?'g':'p')+'" id="gpsRetry">تلاش دوباره</button><button type="button" class="g" id="gpsClose">بستن</button>';
-  return'<div class="gb"><div class="gi">'+ic+'</div><h3>'+esc(ttl)+'</h3><div class="gt">برای نمایش جایگاه شما روی نقشه، موقعیت مکانی گوشی باید روشن باشد. <b>اینترنت لازم نیست</b> و موقعیت شما به جایی ارسال نمی‌شود.</div><ol>'+lis+'</ol><div class="gs" id="gpsSt">⏳ برنامه هر چند ثانیه خودش دوباره بررسی می‌کند ...</div><div class="gr">'+btn+'</div></div>'}
+   +'<button type="button" class="'+(NATIVE&&st!=='timeout'?'g':'p')+'" id="gpsClose">بستن</button>';
+  return'<div class="gb"><div class="gi">'+ic+'</div><h3>'+esc(ttl)+'</h3><div class="gt">برای نمایش جایگاه شما روی نقشه، موقعیت مکانی گوشی باید روشن باشد. <b>اینترنت لازم نیست</b> و موقعیت شما به جایی ارسال نمی‌شود.</div><ol>'+lis+'</ol><div class="gs">بعد از انجام مراحل، دوباره روی دکمه‌ی «مختصات من» بزنید تا بررسی شود.</div><div class="gr">'+btn+'</div></div>'}
  function ok(){close();t('✔ GPS فعال شد',2500);try{var b=document.getElementById('bM');if(b)b.click()}catch(e){}}
  window.gpsGuide=function(e){
-  var code=e&&e.code||2;cur=code;var b=el();b.innerHTML=body(code);b.classList.add('show');
+  var b=el();if(b.classList.contains('show'))return;var code=e&&e.code||2;cur=code;b.innerHTML=body(code);b.classList.add('show');
   var o=document.getElementById('gpsOpen');if(o)o.onclick=openSettings;
-  document.getElementById('gpsRetry').onclick=function(){var s=document.getElementById('gpsSt');if(s)s.textContent='⏳ در حال بررسی ...';stop();startAuto(ok)};
-  document.getElementById('gpsClose').onclick=close;
-  startAuto(ok)};
+  document.getElementById('gpsClose').onclick=close};
  /* اولین اجرای APK: پرسش مجوز با توضیح ساده */
  function firstRun(){
   if(!NATIVE)return;var K='gn_gps_ok';try{if(localStorage.getItem(K)==='1')return}catch(e){}
