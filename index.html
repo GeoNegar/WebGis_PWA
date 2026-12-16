@@ -858,6 +858,25 @@ html[data-theme=dark] #gnGate input[type=text],html[data-theme=dark] #gnGate inp
 #gnGate .gncv{display:flex;gap:8px;align-items:stretch;margin-bottom:6px}#gnGate .gncv canvas{flex:1;min-width:0;height:auto;max-height:64px;border:1px solid #1f6f5c;border-radius:10px;background:#fff;box-shadow:0 2px 8px rgba(15,91,74,.14)}
 #gnGate .gncr{flex:none;width:46px;border:1px solid #1f6f5c;border-radius:10px;background:rgba(255,255,255,.9);color:#1f6f5c;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 #gnGate #gnC{text-align:center;letter-spacing:6px;font-weight:800}#gnGate #gnC::placeholder{letter-spacing:0;font-weight:400;text-transform:none}
+/* ===== v58: چیدمان منوی «سایر» — سبک: ۲ سطر ۳ستونه؛ کامل: ۳ سطر (۴ + ۳ + ۳) ===== */
+#bGd{display:none!important}
+#moreGrid[data-n="6"]{grid-template-columns:repeat(3,1fr)!important}
+#moreGrid[data-n="6"] .tile{min-height:84px!important}
+#moreGrid[data-n="10"]{grid-template-columns:repeat(12,1fr)!important}
+#moreGrid[data-n="10"] .tile{grid-column:span 4}#moreGrid[data-n="10"] .tile.r1{grid-column:span 3}
+/* ===== v57: بخش «حساب و برنامه» در تنظیمات ===== */
+#sSet .acl{margin:4px 0 8px;border-top:1px solid var(--bd,#dfe3e6)}
+#sSet .acr{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:12px 4px;background:none;border:0;border-bottom:1px solid var(--bd,#dfe3e6);font:inherit;font-size:15px;color:inherit;cursor:pointer;text-align:start}
+#sSet .acr .aci{flex:none;width:42px;height:42px;border-radius:12px;background:#e8eefb;color:#1f3fa5;display:flex;align-items:center;justify-content:center}
+#sSet .acr .aci svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sSet .acr.red{color:#a5281b}#sSet .acr.red .aci{background:#fbe6e3;color:#a5281b}
+html[data-theme=dark] #sSet .acr .aci{background:#27324f;color:#a9c0ff}html[data-theme=dark] #sSet .acr.red .aci{background:#4a2723;color:#ffb4aa}
+#gnDelBox{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl}
+#gnDelBox .gdc{background:#fff;color:#1b2b27;border-radius:16px;max-width:360px;width:100%;padding:18px 16px;box-shadow:0 12px 40px rgba(0,0,0,.4);line-height:1.9;font-size:14px}
+html[data-theme=dark] #gnDelBox .gdc{background:#1f2a27;color:#e6f0ec}
+#gnDelBox h4{margin:0 0 6px;font-size:17px;color:#a5281b}#gnDelBox label{display:flex;gap:8px;align-items:flex-start;margin:10px 0;font-size:13px}
+#gnDelBox .gdb{display:flex;gap:10px;margin-top:8px}#gnDelBox .gdb button{flex:1;min-height:44px;border-radius:10px;border:0;font:inherit;font-weight:700;cursor:pointer}
+#gnDelBox .gdb .no{background:#e6ecea;color:#1b2b27}#gnDelBox .gdb .ok{background:#c0392b;color:#fff}#gnDelBox .gdb .ok:disabled{opacity:.4;cursor:not-allowed}
 /* ===== v53: فرم ورود/ثبت‌نام/بازیابی کوچک‌تر و ثابت در صفحه (موبایل و تبلت)؛ کادر فیلدها نازک‌تر ===== */
 #gnGate{overflow-x:hidden!important;overflow-y:auto!important;padding:10px!important;align-items:center;justify-content:center}
 #gnGate #gnCard{width:100%;max-width:340px;max-height:100%;margin:0 auto;padding:4px 4px 2px}
@@ -1473,7 +1492,15 @@ button:disabled{opacity:.55}
 <label>مدت سکوت برای هر عارضه پس از هشدار (ثانیه)<input type="number" data-k="prxHold" min="5" max="600" step="5"></label>
 <label><input type="checkbox" data-k="prxVib"> ارتعاش</label>
 <label><input type="checkbox" data-k="prxWake"> قفل بیداری صفحه هنگام هشدار</label>
-<div class="row"><button class="btn r" id="setReset" style="font-size:12px">بازنشانی تنظیمات</button></div></div>
+<div class="row"><button class="btn r" id="setReset" style="font-size:12px">بازنشانی تنظیمات</button></div>
+<div class="setsec">حساب و برنامه</div>
+<div class="acl" id="stAcc">
+<button type="button" class="acr" id="stPw"><span class="aci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3Z"/></svg></span><span class="act">تغییر رمز عبور</span></button>
+<button type="button" class="acr" id="stGd"><span class="aci"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.8M12 17h.01"/></svg></span><span class="act">راهنمای استفاده</span></button>
+<button type="button" class="acr" id="stExit"><span class="aci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg></span><span class="act">خروج از برنامه</span></button>
+<button type="button" class="acr red" id="stDel"><span class="aci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="m16 8 4 4-4 4M20 12H9"/></svg></span><span class="act">خروج از حساب (حذف حساب و داده‌ها)</span></button>
+</div>
+</div>
 
 <div id="sTrack" class="sheet"><h3>برداشت مسیر</h3>
 <div id="tkInfo" style="font-size:13px;margin-bottom:6px"></div>
@@ -7094,7 +7121,7 @@ function uiBuild(){
  Object.keys(UI_LB).forEach(id=>{
   const b=$(id);if(!b)return;
   b.innerHTML=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${UI_IC[id]}</svg><span>${UI_LB[id]}</span>`});
- ['bR','bE','bNet','bS','bB','bT','bReport','bSet','bGd'].forEach(id=>{const b=$(id);if(b){b.classList.add('tile');grid.appendChild(b)}});
+ ['bR','bE','bNet','bS','bB','bT','bReport','bSet'].forEach(id=>{const b=$(id);if(b){b.classList.add('tile');grid.appendChild(b)}});
  ['bL','bMk','bI','bPx'].forEach(id=>bar.appendChild($(id)));
  bar.appendChild($('bMore'))}
 /* v01.01.04: کلاس موقت «pressing» تا لمس‌های خیلی سریع هم دیده شوند (iOS/Android) */
@@ -8908,6 +8935,7 @@ const GNA=(()=>{
  let sf='all',shown=150,chain=null;
  function fmt(t){try{return typeof jalali==='function'?jalali(new Date(t)):new Date(t).toLocaleString('fa-IR')}catch(e){return new Date(t).toLocaleString()}}
  function secOpen(){if(!sessUser)return;renderSec();openSheet('sSec','sMore')}
+ window.GN_AUTH={pw(){if(!sessUser)return;renderSec();openSheet('sSec','sSet');secForm('pw')}};
  async function renderSec(){
   const A=ls.get(K.auth,{}),L=ls.get(K.log,[]),g=ls.get(K.guard,GNA.newGuard());
   const cnt=k=>L.filter(e=>e.k===k).length,last=[...L].reverse().find(e=>e.k==='login_ok');
@@ -8915,7 +8943,7 @@ const GNA=(()=>{
   const rows=list.slice(0,shown).map(e=>`<tr class="${BAD.has(e.k)?'bad':''}"><td>${E(fmt(e.t))}</td><td>${E(LB[e.k]||e.k)}</td><td dir="auto">${E(e.u)}</td><td>${E(e.d)}</td></tr>`).join('');
   pg().innerHTML=`<div class="sc"><div><b>حساب:</b> <span dir="ltr">${E(A.u||'')}</span></div><div><b>آخرین ورود موفق:</b> ${last?E(fmt(last.t)):'—'}</div><div><b>ورود ناموفق:</b> ${fa(cnt('login_fail'))} &nbsp; <b>قفل:</b> ${fa(cnt('lock'))} &nbsp; <b>مشکوک:</b> ${fa(cnt('suspicious'))} &nbsp; <b>کپچای نادرست:</b> ${fa(cnt('captcha_fail'))}</div><div id="secChain" class="sch">در حال بررسی یکپارچگی گزارش ...</div></div>
   <div class="row"><label style="flex:1">خروج خودکار بی‌فعالیتی<select id="secIdle">${[10,15,30,60,120].map(m=>`<option value="${m}" ${((A.cfg||{}).idle||30)===m?'selected':''}>${fa(m)} دقیقه</option>`).join('')}</select></label></div>
-  <div class="row"><button type="button" class="btn" id="secPw">تغییر رمز عبور</button><button type="button" class="btn g" id="secRc">کد بازیابی جدید</button><button type="button" class="btn r" id="secOut">خروج</button></div>
+  <div class="row"><button type="button" class="btn" id="secRc">کد بازیابی جدید</button></div>
   <div id="secForm"></div>
   <h4 style="margin:14px 0 6px">گزارش رویدادها (${fa(list.length)} از ${fa(L.length)})</h4>
   <div class="row"><select id="secF" style="flex:1"><option value="all">همه‌ی رویدادها</option><option value="bad" ${sf==='bad'?'selected':''}>فقط رویدادهای مشکوک/ناموفق</option>${types.map(k=>`<option value="${k}" ${sf===k?'selected':''}>${LB[k]}</option>`).join('')}</select><button type="button" class="btn g" id="secCsv">خروجی CSV</button></div>
@@ -8924,8 +8952,8 @@ const GNA=(()=>{
   $('secIdle').onchange=()=>{const a=ls.get(K.auth,{});a.cfg=a.cfg||{};a.cfg.idle=+$('secIdle').value;ls.set(K.auth,a);idleMs=cfgIdle();log('cfg','زمان خروج خودکار: '+fa(a.cfg.idle)+' دقیقه');toast('ذخیره شد')};
   $('secF').onchange=()=>{sf=$('secF').value;shown=150;renderSec()};
   const m=$('secMore');if(m)m.onclick=()=>{shown+=200;renderSec()};
-  $('secCsv').onclick=()=>csv(list);$('secOut').onclick=()=>{openSheet('sSec');endSession('logout','خروج از حساب')};
-  $('secPw').onclick=()=>secForm('pw');$('secRc').onclick=()=>secForm('rc');
+  $('secCsv').onclick=()=>csv(list);
+  $('secRc').onclick=()=>secForm('rc');
   GNA.verify(L).then(v=>{const c=$('secChain');if(!c)return;c.textContent=v.ok?'✅ یکپارچگی گزارش تأیید شد.':'⚠️ گزارش دستکاری یا ناقص شده است (نزدیک رویداد '+fa(v.at+1)+').';c.className='sch '+(v.ok?'ok':'er')})}
  function csv(list){
   const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"';
@@ -8950,8 +8978,7 @@ const GNA=(()=>{
   const grid=$('moreGrid');if(!grid||$('bSec'))return;
   const mk=(id,ic,lb,fn)=>{const b=document.createElement('button');b.type='button';b.id=id;b.className='tile';b.innerHTML=`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ic}</svg><span>${lb}</span>`;b.onclick=fn;grid.appendChild(b)};
   mk('bDash','<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/>','داشبورد مدیریتی GIS',()=>{if(window.GN_DASH)GN_DASH.open();else toast('داشبورد در حال آماده‌سازی است')});
-  mk('bSec','<path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>','امنیت و گزارش',secOpen);
-  mk('bOut','<path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="m16 8 4 4-4 4M20 12H9"/>','خروج',()=>{if(typeof openSheet==='function'&&$('sMore').classList.contains('show'))openSheet('sMore');endSession('logout','خروج از حساب')})}
+  mk('bSec','<path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>','امنیت و گزارش',secOpen);}
  /* ---------- boot ---------- */
  function boot(){
   tiles();
@@ -9448,5 +9475,36 @@ if(typeof window!=='undefined')window.GN_DASH={open,close,refresh:run};
 })();
 </script>
 
+<script>
+/* خروج از برنامه / حذف حساب (تنظیمات ← حساب و برنامه) */
+(function(){
+ const $=id=>document.getElementById(id),native=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+ function bye(m){try{window.close()}catch(e){}location.replace('./bye.html?m='+m)}
+ function exitApp(){const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(native()&&P&&P.exitApp){P.exitApp();return}bye('exit')}
+ async function wipe(){
+  try{localStorage.clear()}catch(e){}try{sessionStorage.clear()}catch(e){}
+  try{await new Promise(r=>{const q=indexedDB.open('webgis');q.onerror=q.onblocked=()=>r();q.onsuccess=()=>{const d=q.result;try{const n=[].slice.call(d.objectStoreNames);if(!n.length){d.close();return r()}const t=d.transaction(n,'readwrite');n.forEach(x=>t.objectStore(x).clear());t.oncomplete=t.onerror=t.onabort=()=>{d.close();r()}}catch(e){try{d.close()}catch(_){}r()}}})}catch(e){}
+  try{if(window.caches){const ks=await caches.keys();for(const k of ks)if(/offline|tiles/.test(k))await caches.delete(k)}}catch(e){}
+  try{if(typeof opfsDrop==='function')await opfsDrop()}catch(e){}}
+ function askDelete(){
+  if($('gnDelBox'))return;const b=document.createElement('div');b.id='gnDelBox';
+  b.innerHTML='<div class="gdc" role="alertdialog" aria-modal="true"><h4>⚠ خروج از حساب</h4>با این کار <b>حساب کاربری شما حذف می‌شود</b> و همه‌ی داده‌های برنامه روی این دستگاه (لایه‌ها، تنظیمات، عکس‌ها و نقشه‌های ذخیره‌شده) پاک می‌شود. این کار برگشت‌پذیر نیست و در ورود مجدد باید حساب جدید بسازید.<br>پیش از ادامه از لایه‌هایتان «پشتیبان» بگیرید.<label><input type="checkbox" id="gdChk"><span>متوجه هستم و می‌خواهم حساب و داده‌ها حذف شود.</span></label><div class="gdb"><button type="button" class="no" id="gdNo">انصراف</button><button type="button" class="ok" id="gdOk" disabled>حذف و خروج</button></div></div>';
+  document.body.appendChild(b);$('gdChk').onchange=()=>{$('gdOk').disabled=!$('gdChk').checked};$('gdNo').onclick=()=>b.remove();
+  $('gdOk').onclick=async()=>{$('gdOk').disabled=true;$('gdOk').textContent='در حال حذف ...';await wipe();const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(native()&&P&&P.exitApp){P.exitApp();setTimeout(()=>bye('deleted'),1200)}else bye('deleted')}}
+ function wire(){const g=$('stGd');if(!g||g.dataset.w)return;g.dataset.w=1;
+  $('stPw').onclick=()=>{if(window.GN_AUTH)GN_AUTH.pw();else if(typeof toast==='function')toast('ابتدا وارد شوید')};
+  g.onclick=()=>openSheet('sGuide','sSet');$('stExit').onclick=exitApp;$('stDel').onclick=askDelete}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();
+ window.gnExitApp=exitApp;window.gnWipeAll=wipe})();
+</script>
+<script>
+/* چیدمان خودکار منوی «سایر» بر اساس شمار منوهای دیده‌شده */
+(function(){const g=document.getElementById('moreGrid');if(!g)return;let t=0;
+ function lay(){t=0;const v=[].slice.call(g.children).filter(b=>b.classList.contains('tile')&&getComputedStyle(b).display!=='none');
+  g.setAttribute('data-n',String(v.length));v.forEach((b,i)=>b.classList.toggle('r1',v.length===10&&i<4));[].slice.call(g.children).forEach(b=>{if(!v.includes(b))b.classList.remove('r1')})}
+ const q=()=>{if(!t)t=requestAnimationFrame(lay)};
+ try{new MutationObserver(q).observe(g,{childList:true});const m=document.getElementById('sMore');if(m)new MutationObserver(q).observe(m,{attributes:true,attributeFilter:['class']})}catch(e){}
+ q();setTimeout(lay,1500);setTimeout(lay,4000)})();
+</script>
 </body>
 </html>
