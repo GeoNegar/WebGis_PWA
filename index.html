@@ -935,6 +935,22 @@ html[data-theme=dark] #gnGate input[type=text],html[data-theme=dark] #gnGate inp
 #gnGate .gnbadge{box-shadow:0 10px 26px rgba(15,91,74,.5),0 0 0 8px rgba(255,255,255,.7)}
 #gnGate .gnlink{font-size:14.5px;font-weight:700}
 #gnGate .gnic{z-index:2}#gnGate .gnt{z-index:2;background:transparent!important}
+
+/* v59: پنجره‌ی تغییر رمز و خروج */
+#gnDelBox .gdh{margin:0 0 8px;font-size:17px;color:inherit}
+#gnDelBox label.gdf{display:block;margin:8px 0 0;font-size:13px}
+#gnDelBox label.gdf input{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:44px;padding:8px 10px;border:1px solid #b9c7c2;border-radius:10px;font:inherit;font-size:16px;background:#fff;color:#1b2b27}
+html[data-theme=dark] #gnDelBox label.gdf input{background:#16201d;color:#e6f0ec;border-color:#41524d}
+#gnDelBox .gdm{margin-top:8px;color:#b3261e;font-size:13px}
+#gnDelBox .gdb .no.bl{background:#eaf2fd;color:#1a73e8}
+#gnDelBox .gdb .go{background:#1a73e8;color:#fff}#gnDelBox .gdb .go:disabled{opacity:.5}
+#gnDelBox .gdb .out{background:#fff;color:#e0305a;border:2px solid #e0305a}
+#gnDelBox .gex{text-align:center}#gnDelBox .gex svg{width:52px;height:52px;stroke:#6f8a9a;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#gnDelBox .gex p{margin:6px 0 16px;font-size:17px;font-weight:700}
+#gnDelBox .gpi{width:60px;height:60px;border-radius:50%;background:#eaf2fd;margin:0 auto 8px;display:flex;align-items:center;justify-content:center}
+#gnDelBox .gpi svg{width:32px;height:32px;stroke:#1a73e8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html[data-theme=dark] #gnDelBox .gpi{background:#22344d}
+#gnDelBox .gex svg{stroke:#e0305a}
 </style>
 <script>(function(){try{var i=new Image();i.onload=function(){document.documentElement.classList.add('gn-bgimg')};i.src='login-bg.jpg'}catch(e){}})();</script>
 
@@ -7848,7 +7864,7 @@ function hsPop(n){const i=hs.stk.lastIndexOf(n);if(i<0)return;hs.stk.splice(i,1)
 addEventListener('popstate',()=>{
  if(hs.ign>0){hs.ign--;return}
  const n=hs.stk.pop();
- if(n==='pv')pvHide();else if(n==='pk')pickEnd(false);else if(n==='idpk')idPkEnd(false);else if(n==='mkpk')mkPickCancelDo();else if(n==='nav')navBack()});
+ if(n==='pv')pvHide();else if(n==='pk')pickEnd(false);else if(n==='idpk')idPkEnd(false);else if(n==='mkpk')mkPickCancelDo();else if(n==='nav')navBack();else if(n==='home'&&window.gnHomeBack)gnHomeBack()});
 const NAVP={},NAV_PD={sBase:'sLayers',sOffline:'sLayers',sFix:'sMore',sSet:'sMore',sBackup:'sMore',sSave:'sMore',sEdit:null,sRule:'sMore',sGuide:'sMore',sSnap:'sEdit',sTbl:'sLayers',sSec:'sMore',sNet:'sMore',sDashboard:'sMore'};
 const PAGES=['sSec','sTbl','sGuide','sSet','sLayers','sBackup','sSave','sBase','sOffline','sFix','sSnap','sSearch','sWork','sDashboard'];
 const SH_TITLE={sRule:'خط‌کش',sEdit:'اصلاح عارضه',sFix:'اصلاح عارضه',sMore:'سایر',sDashboard:'داشبورد مدیریتی GIS'};
@@ -8935,7 +8951,28 @@ const GNA=(()=>{
  let sf='all',shown=150,chain=null;
  function fmt(t){try{return typeof jalali==='function'?jalali(new Date(t)):new Date(t).toLocaleString('fa-IR')}catch(e){return new Date(t).toLocaleString()}}
  function secOpen(){if(!sessUser)return;renderSec();openSheet('sSec','sMore')}
- window.GN_AUTH={pw(){if(!sessUser)return;renderSec();openSheet('sSec','sSet');secForm('pw')}};
+ function pwDialog(){
+  if(!sessUser||$('gnDelBox'))return;
+  const b=document.createElement('div');b.id='gnDelBox';
+  const f=(id,l,ac)=>`<label class="gdf">${l}<input id="${id}" type="password" autocomplete="${ac}"></label>`;
+  b.innerHTML=`<div class="gdc" role="dialog" aria-modal="true"><div class="gpi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3"/><path d="m16 7 3 3"/><path d="m18.5 4.5 2 2"/></svg></div><h4 class="gdh" style="text-align:center">تغییر رمز عبور</h4>${f('gpC','رمز عبور فعلی','current-password')}${f('gpN','رمز جدید (حداقل ۷؛ حرف بزرگ و کوچک، عدد، نماد)','new-password')}${f('gpN2','تکرار رمز جدید','new-password')}<div id="gpM" class="gdm" style="display:none"></div><div class="gdb"><button type="button" class="no bl" id="gpX">انصراف</button><button type="button" class="go" id="gpGo">تأیید</button></div></div>`;
+  document.body.appendChild(b);$('gpC').focus();
+  const m=t=>{const e=$('gpM');e.style.display='block';e.textContent=t};
+  $('gpX').onclick=()=>b.remove();
+  $('gpGo').onclick=async()=>{
+   const go=$('gpGo');if(go.disabled)return;
+   const A=ls.get(K.auth,{}),l=ls.get(K.lim+'chg',GNA.newLim());
+   if(GNA.limRemain(l,Date.now())>0)return m('به‌دلیل تلاش‌های ناموفق، این بخش تا '+fa(Math.ceil(GNA.limRemain(l,Date.now())/60000))+' دقیقه‌ی دیگر قفل است.');
+   go.disabled=true;
+   try{
+    if(!await GNA.chk($('gpC').value,A.p)){ls.set(K.lim+'chg',GNA.limFail(l,Date.now()));await log('pw_change_fail','رمز فعلی اشتباه وارد شد');return m('رمز عبور فعلی درست نیست.')}
+    ls.set(K.lim+'chg',GNA.newLim());
+    const n=$('gpN').value,is=GNA.pwIssues(n,A.u);if(is.length)return m(is.join(' '));if(n!==$('gpN2').value)return m('تکرار رمز جدید یکی نیست.');
+    A.p=await GNA.mkHash(n);ls.set(K.auth,A);await log('pw_change','رمز عبور تغییر کرد');
+    b.remove();if(typeof toast==='function')toast('✔ رمز عبور تغییر کرد')}
+   catch(e){m('خطا: '+e.message)}
+   finally{go.disabled=false}}}
+ window.GN_AUTH={pw:pwDialog};
  async function renderSec(){
   const A=ls.get(K.auth,{}),L=ls.get(K.log,[]),g=ls.get(K.guard,GNA.newGuard());
   const cnt=k=>L.filter(e=>e.k===k).length,last=[...L].reverse().find(e=>e.k==='login_ok');
@@ -9491,10 +9528,36 @@ if(typeof window!=='undefined')window.GN_DASH={open,close,refresh:run};
   b.innerHTML='<div class="gdc" role="alertdialog" aria-modal="true"><h4>⚠ خروج از حساب</h4>با این کار <b>حساب کاربری شما حذف می‌شود</b> و همه‌ی داده‌های برنامه روی این دستگاه (لایه‌ها، تنظیمات، عکس‌ها و نقشه‌های ذخیره‌شده) پاک می‌شود. این کار برگشت‌پذیر نیست و در ورود مجدد باید حساب جدید بسازید.<br>پیش از ادامه از لایه‌هایتان «پشتیبان» بگیرید.<label><input type="checkbox" id="gdChk"><span>متوجه هستم و می‌خواهم حساب و داده‌ها حذف شود.</span></label><div class="gdb"><button type="button" class="no" id="gdNo">انصراف</button><button type="button" class="ok" id="gdOk" disabled>حذف و خروج</button></div></div>';
   document.body.appendChild(b);$('gdChk').onchange=()=>{$('gdOk').disabled=!$('gdChk').checked};$('gdNo').onclick=()=>b.remove();
   $('gdOk').onclick=async()=>{$('gdOk').disabled=true;$('gdOk').textContent='در حال حذف ...';await wipe();const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(native()&&P&&P.exitApp){P.exitApp();setTimeout(()=>bye('deleted'),1200)}else bye('deleted')}}
+ function askExit(){
+  if($('gnDelBox'))return;const b=document.createElement('div');b.id='gnDelBox';
+  b.innerHTML='<div class="gdc gex" role="alertdialog" aria-modal="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><p>آیا می‌خواهید خارج شوید؟</p><div class="gdb"><button type="button" class="no bl" id="gxNo">انصراف</button><button type="button" class="out" id="gxOk">خارج شدن</button></div></div>';
+  document.body.appendChild(b);$('gxNo').onclick=()=>b.remove();
+  $('gxOk').onclick=()=>{b.remove();try{if(window.GN_SEC)GN_SEC.logout()}catch(e){}
+   const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(native()&&P&&P.exitApp)setTimeout(()=>P.exitApp(),200)}}
  function wire(){const g=$('stGd');if(!g||g.dataset.w)return;g.dataset.w=1;
   $('stPw').onclick=()=>{if(window.GN_AUTH)GN_AUTH.pw();else if(typeof toast==='function')toast('ابتدا وارد شوید')};
-  g.onclick=()=>openSheet('sGuide','sSet');$('stExit').onclick=exitApp;$('stDel').onclick=askDelete}
+  g.onclick=()=>openSheet('sGuide','sSet');$('stExit').onclick=askExit;$('stDel').onclick=askDelete}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();
+ /* دکمه‌ی برگشت گوشی در صفحه‌ی اصلی: به‌جای بیرون رفتن، کادر خروج نشان داده می‌شود */
+ const locked=()=>document.documentElement.classList.contains('gn-locked');let homeOn=false;
+ function pushHome(){
+  if(homeOn||typeof hs==='undefined')return;homeOn=true;
+  if(history.state&&history.state.h==='home'){hs.stk.unshift('home');return}   /* بعد از بارگذاری دوباره‌ی صفحه */
+  try{history.pushState({h:'home'},'');hs.stk.unshift('home')}catch(e){homeOn=false}}
+ window.gnHomeBack=function(){
+  homeOn=false;
+  if(locked()){try{history.back()}catch(e){}return}        /* در صفحه‌ی ورود: خروج عادی */
+  pushHome();
+  const b=$('gnDelBox');if(b){b.remove();return}            /* کادر باز است: برگشت = انصراف */
+  askExit()};
+ function nativeBack(){
+  const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(!native()||!P||!P.addListener)return;
+  P.addListener('backButton',()=>{
+   const b=$('gnDelBox');if(b){b.remove();return}
+   if(locked()){if(P.exitApp)P.exitApp();return}
+   if(typeof hs!=='undefined'&&hs.stk.some(x=>x!=='home')){history.back();return}   /* کادر یا صفحه‌ی باز: همان را ببند */
+   askExit()})}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{pushHome();nativeBack()});else{pushHome();nativeBack()}
  window.gnExitApp=exitApp;window.gnWipeAll=wipe})();
 </script>
 <script>
