@@ -7,9 +7,9 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#087fbd">
 <script>try{var __t=JSON.parse(localStorage.getItem("webgis_settings")||"{}").theme,__h=new Date().getHours();document.documentElement.dataset.theme=(__t==="dark"||(__t==="auto"&&(__h<6||__h>=18)))?"dark":"light"}catch(e){}</script>
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=01.01.03">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=01.01.03">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=01.01.03">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=01.01.04">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=01.01.04">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=01.01.04">
 <link rel="stylesheet" href="lib/leaflet.min.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
 <style>
 :root{--bg:#f4f6f3;--fg:#17261f;--pri:#1f6f5c;--pri2:#e8f1ee;--bd:#cfd9d3}
@@ -714,7 +714,7 @@ body.gnMkOpen #sMark{display:none!important}
 .gnmk-bd{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 14px 0;flex:1;min-height:0}
 .gnmk-bd #mkForm>.bgrid{position:sticky;bottom:0;background:#fff;margin:6px 0 0;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #e3ebe7;z-index:2}
 .gnmk-bd #mkForm .row{flex-wrap:wrap}
-/* v01.01.03: چیدمان یکدست کادر ثبت و پنل نشانگر */
+/* v01.01.04: چیدمان یکدست کادر ثبت و پنل نشانگر */
 .gnmk-card{background:var(--sf,#fff);color:var(--fg,#1d2b25);width:min(560px,100%)}
 @media(min-width:720px){#gnMkDlg{align-items:center;padding:16px}.gnmk-card{width:min(560px,calc(100% - 32px));border-radius:16px;max-height:84vh}}
 .gnmk-bd .btn,.gnmk-bd .icb{box-sizing:border-box;min-height:44px;margin:0;padding:9px 12px;border-radius:10px;font-size:14px;line-height:1.45;display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:6px;width:100%;cursor:pointer}
@@ -733,7 +733,7 @@ body.gnMkOpen #sMark{display:none!important}
 @media(min-width:720px){
  #sMark.sheet:not(.peek){left:0!important;right:0!important;margin-left:auto!important;margin-right:auto!important;width:min(560px,calc(100% - 32px))!important;padding-left:16px!important;padding-right:16px!important}
 }
-/* v01.01.03: دوربین بالای کادرها، دکمه‌های هم‌اندازه، رأس‌های قابل جابه‌جایی در شناسایی */
+/* v01.01.04: دوربین بالای کادرها، دکمه‌های هم‌اندازه، رأس‌های قابل جابه‌جایی در شناسایی */
 #mkPickDock .mkPickActions:not(.l3) #mkPickOk,#mkPickDock .mkPickActions:not(.l3) #mkPickCancel{grid-column:auto!important;width:100%}
 .idv{width:20px;height:20px;margin:3px;border-radius:50%;background:#e91e63;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);transition:transform .15s}
 .idv.lift{transform:scale(1.35)}
@@ -768,7 +768,7 @@ body.gnMkOpen #sMark{display:none!important}
 .gnct-bd{padding:2px 8px 2px 4px}
 .leaflet-control-layers-list{max-height:62vh;overflow:auto}
 .gng-compact .lay>*:not(:first-child){display:none!important}.gng-compact .lay{padding-top:6px;padding-bottom:6px}.gng-compact .gng-bar .gng-new{display:none}
-/* v01.01.03 */
+/* v01.01.04 */
 .gng-add{border:1px solid #9db8ae;background:#fff;border-radius:8px;width:30px;height:28px;margin-left:6px;padding:0;font-size:14px;cursor:pointer;vertical-align:middle}
 .gng-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}
 .gng-head label{display:flex;align-items:center;gap:6px;font-size:13px}
@@ -854,6 +854,65 @@ html.gn-bgimg #gnGate{background:linear-gradient(180deg,#f4fbfd,#e3f3f7)!importa
 #gnGate input[type=text],#gnGate input[type=password]{background:rgba(255,255,255,.9)!important;border:2px solid #1f6f5c!important;border-radius:12px;font-size:17px;font-weight:600;min-height:50px;box-shadow:0 4px 14px rgba(15,91,74,.22)}
 html[data-theme=dark] #gnGate input[type=text],html[data-theme=dark] #gnGate input[type=password]{background:rgba(30,34,40,.85)!important;border-color:#6fc3a9!important}
 #gnGate .gnbtn{min-height:52px;font-size:17px;font-weight:800;border-radius:12px;box-shadow:0 8px 22px rgba(15,91,74,.42)}
+/* v54: کپچای تصویری */
+#gnGate .gncv{display:flex;gap:8px;align-items:stretch;margin-bottom:6px}#gnGate .gncv canvas{flex:1;min-width:0;height:auto;max-height:64px;border:1px solid #1f6f5c;border-radius:10px;background:#fff;box-shadow:0 2px 8px rgba(15,91,74,.14)}
+#gnGate .gncr{flex:none;width:46px;border:1px solid #1f6f5c;border-radius:10px;background:rgba(255,255,255,.9);color:#1f6f5c;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#gnGate #gnC{text-align:center;letter-spacing:6px;font-weight:800}#gnGate #gnC::placeholder{letter-spacing:0;font-weight:400;text-transform:none}
+/* ===== v53: فرم ورود/ثبت‌نام/بازیابی کوچک‌تر و ثابت در صفحه (موبایل و تبلت)؛ کادر فیلدها نازک‌تر ===== */
+#gnGate{overflow-x:hidden!important;overflow-y:auto!important;padding:10px!important;align-items:center;justify-content:center}
+#gnGate #gnCard{width:100%;max-width:340px;max-height:100%;margin:0 auto;padding:4px 4px 2px}
+@media (min-width:600px){#gnGate #gnCard{max-width:380px}}
+#gnGate .gnb{margin-bottom:4px}
+#gnGate .gnbadge{width:54px;height:54px;margin:0 auto 4px;box-shadow:0 5px 14px rgba(31,111,92,.38),0 0 0 5px rgba(255,255,255,.45)}
+#gnGate .gnbadge svg{width:27px;height:27px}
+#gnGate .gnn{font-size:25px;line-height:1.25}
+#gnGate .gnmode{margin-top:5px;padding:4px 14px;font-size:12.5px}
+#gnGate .gns{font-size:11.5px;margin-top:4px;line-height:1.5}
+#gnGate .gnh{font-size:11.5px;line-height:1.55;margin:4px 0}
+#gnGate .gnl{font-size:12.5px;margin:7px 0 3px}
+#gnGate input[type=text],#gnGate input[type=password]{border:1px solid #1f6f5c!important;border-radius:10px;font-size:15px;font-weight:600;min-height:40px;padding:7px 11px;box-shadow:0 2px 8px rgba(15,91,74,.14)}
+#gnGate input[type=text]:focus,#gnGate input[type=password]:focus{outline:0;border:1.5px solid #1f6f5c!important;box-shadow:0 0 0 2px rgba(31,111,92,.16)}
+html[data-theme=dark] #gnGate input[type=text],html[data-theme=dark] #gnGate input[type=password]{border-width:1px!important}
+#gnGate .gni input,#gnGate .gnp input{padding-right:38px!important}
+#gnGate .gnic{right:10px;width:18px;height:18px}#gnGate .gnic svg{width:18px;height:18px}
+#gnGate .gnt{font-size:16px;padding:4px 8px}
+#gnGate .gnbtn{min-height:42px;padding:8px;margin-top:10px;font-size:15px;border-radius:10px;box-shadow:0 5px 14px rgba(15,91,74,.34)}
+#gnGate .gnbtn.g{margin-top:6px}
+#gnGate .gnlink{margin:8px auto 0;font-size:12.5px}
+#gnGate .gnm{margin-top:7px;padding:6px 9px;font-size:12px;line-height:1.55}
+#gnGate .gncap{margin-top:6px}#gnGate .gnq{font-size:12px;margin-bottom:5px}
+#gnGate .gnch{gap:6px}#gnGate .gnch button{min-width:46px;padding:6px;font-size:14px;border-radius:9px}
+#gnGate .gnc2{font-size:15px;padding:8px 4px;margin:6px 0}
+#gnGate .gnck{font-size:12px;margin-top:5px}
+@media (max-height:640px){#gnGate .gnbadge{width:42px;height:42px;margin-bottom:2px}#gnGate .gnbadge svg{width:22px;height:22px}#gnGate .gnn{font-size:21px}#gnGate .gns{display:none}#gnGate .gnl{margin:4px 0 2px}#gnGate input[type=text],#gnGate input[type=password]{min-height:36px}#gnGate .gnbtn{min-height:38px;margin-top:7px}#gnGate .gnh{font-size:11px;margin:2px 0}}
+/* ===== v55: کمی بزرگ‌تر شدن کادرها و برچسب‌ها در فرم‌های ورود؛ کپچا و دکمه‌ی تازه‌سازی درشت‌تر ===== */
+#gnGate #gnCard{max-width:360px}
+@media (min-width:600px){#gnGate #gnCard{max-width:400px}}
+#gnGate .gnl{font-size:14px;margin:9px 0 4px}
+#gnGate input[type=text],#gnGate input[type=password]{font-size:16.5px;min-height:46px;padding:9px 12px}
+#gnGate .gni input,#gnGate .gnp input{padding-right:42px!important}
+#gnGate .gnic{width:20px;height:20px}#gnGate .gnic svg{width:20px;height:20px}
+#gnGate .gnh,#gnGate .gns{font-size:12.5px}
+#gnGate .gnbtn{min-height:48px;font-size:16.5px}
+#gnGate .gnlink{font-size:14px}
+#gnGate .gnm{font-size:13px}
+#gnGate .gnq{font-size:13.5px;margin-bottom:6px}
+#gnGate .gncv{gap:10px}#gnGate .gncv canvas{max-height:none;height:84px;object-fit:fill;border-width:1.5px}
+#gnGate .gncr{width:64px;height:84px;border-width:1.5px;border-radius:12px;font-size:0}
+#gnGate #gnC{font-size:20px;min-height:48px}
+@media (max-height:700px){#gnGate .gnl{margin:5px 0 3px;font-size:13px}#gnGate input[type=text],#gnGate input[type=password]{min-height:40px;font-size:15.5px}#gnGate .gnbtn{min-height:42px}#gnGate .gncv canvas{height:70px}#gnGate .gncr{height:70px;width:56px}#gnGate #gnC{min-height:42px}}
+/* ===== v56: تناسب فرم ورود (گزینه‌ی ب) ===== */
+#gnGate #gnCard{max-width:350px}
+@media (min-width:600px){#gnGate #gnCard{max-width:380px}}
+#gnGate .gnl{font-size:13.5px;margin:8px 0 4px}
+#gnGate input[type=text],#gnGate input[type=password]{font-size:16px;min-height:44px;height:44px;padding:0 12px}
+#gnGate .gnic,#gnGate .gnic svg{width:19px;height:19px}
+#gnGate .gncv canvas{height:68px;max-height:none}
+#gnGate .gncr{width:68px;height:68px}#gnGate .gncr svg{width:28px;height:28px}
+#gnGate #gnC{font-size:19px;min-height:44px;height:44px}
+#gnGate .gnbtn{min-height:46px;font-size:16px}
+#gnGate .gnq{font-size:13.5px}
+@media (max-height:700px){#gnGate .gnl{margin:5px 0 3px;font-size:13px}#gnGate input[type=text],#gnGate input[type=password],#gnGate #gnC{min-height:40px;height:40px;font-size:15.5px}#gnGate .gnbtn{min-height:42px}#gnGate .gncv canvas{height:58px}#gnGate .gncr{width:58px;height:58px}}
 #gnGate .gnbadge{box-shadow:0 10px 26px rgba(15,91,74,.5),0 0 0 8px rgba(255,255,255,.7)}
 #gnGate .gnlink{font-size:14.5px;font-weight:700}
 #gnGate .gnic{z-index:2}#gnGate .gnt{z-index:2;background:transparent!important}
@@ -889,9 +948,9 @@ return new Promise(function(r){res=r})}})();
 <g fill="#e53935"><use href="#gnPin" x="440" y="165" width="60" height="60" opacity=".5"/><use href="#gnPin" x="70" y="225" width="40" height="40" opacity=".28"/><use href="#gnPin" x="505" y="440" width="38" height="38" opacity=".26"/><use href="#gnPin" x="300" y="95" width="34" height="34" opacity=".22"/></g></svg><div id="gnCard"></div></div>
 <div id="startupSplash" role="status" aria-label="در حال آماده‌سازی ژئونگار">
  <div id="startupBrand">ژئونگار</div>
- <div id="startupLogoWrap"><img id="startupLogo" src="icon.svg?v=01.01.03" alt="نشان ژئونگار"></div>
+ <div id="startupLogoWrap"><img id="startupLogo" src="icon.svg?v=01.01.04" alt="نشان ژئونگار"></div>
  <div id="startupCaption">سامانه اطلاعات مکانی</div>
- <div id="startupVer">نسخه ۰۱.۰۱.۰۳</div>
+ <div id="startupVer">نسخه ۰۱.۰۱.۰۴</div>
 </div>
 
 <div id="map"></div><div id="cross"></div><div id="mkCenterPin" class="gnpin" aria-hidden="true"><svg viewBox="0 0 44 60" aria-hidden="true"><circle cx="22" cy="19" r="17" fill="#5b5ff5" stroke="#fff" stroke-width="2.5"/><circle cx="22" cy="19" r="6.5" fill="#fff"/><rect x="20.8" y="36" width="2.4" height="22" rx="1.2" fill="#3b3f63"/></svg><i></i></div>
@@ -1330,7 +1389,7 @@ return new Promise(function(r){res=r})}})();
 .tpRow .nwb{flex:none;white-space:nowrap}
 .tpLegend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin:6px 0}.tpLegend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:4px;vertical-align:-1px}
 .nwnum{background:#ffd600!important;border:2px solid #212121!important;color:#000!important;font-weight:800;border-radius:50%;padding:0 6px!important;box-shadow:none!important}.nwnum:before{display:none!important}
-/* ===== v01.01.03: بازخورد لمس — برجستگی/تورفتگی و تغییر رنگ هنگام کلیک روی همه‌ی دکمه‌ها ===== */
+/* ===== v01.01.04: بازخورد لمس — برجستگی/تورفتگی و تغییر رنگ هنگام کلیک روی همه‌ی دکمه‌ها ===== */
 button,.tile,.btn,[role=button],summary,.leaflet-bar a,.leaflet-control a{-webkit-tap-highlight-color:rgba(32,150,120,.25);touch-action:manipulation;transition:transform .09s ease,box-shadow .09s ease,filter .09s ease,background-color .09s ease}
 button:not(:disabled):not(.pr-off),.tile,.btn,[role=button],summary,.leaflet-bar a{box-shadow:0 1px 2px rgba(0,0,0,.12)}
 button:not(:disabled):active,.tile:active,.btn:active,[role=button]:active,summary:active,.leaflet-bar a:active,.pressing{transform:scale(.95)!important;filter:brightness(.86) saturate(1.15);box-shadow:inset 0 3px 7px rgba(0,0,0,.28)!important}
@@ -1671,7 +1730,9 @@ async function mbFit(){
  if(m.bounds)b=[[m.bounds[1],m.bounds[0]],[m.bounds[3],m.bounds[2]]];
  else if(m.center)map.setView([m.center[1],m.center[0]],Math.max(m.minzoom,Math.min(m.maxzoom,m.center[2]!=null?m.center[2]:m.minzoom)),{animate:false});
  else{try{const ft=await m.firstTile();if(ft)b=mbTileB(ft[0],ft[1],ft[2],MBL.layer&&MBL.layer.options.flip)}catch(e){}}
- if(b)map.fitBounds(b,{animate:false,maxZoom:Math.max(m.minzoom,Math.min(m.maxzoom,16))});
+ const RASHT=[37.2808,49.5832];/* مرکز شهر رشت، مرکز استان گیلان: مکان پیش‌فرض نمایش MBTiles اگر داخل محدوده‌ی فایل باشد */
+ if(b&&L.latLngBounds(b).contains(RASHT)){map.setView(RASHT,Math.max(m.minzoom,Math.min(m.maxzoom,13)),{animate:false})}
+ else if(b)map.fitBounds(b,{animate:false,maxZoom:Math.max(m.minzoom,Math.min(m.maxzoom,16))});
  else if(!m.center)toast('محدوده‌ی نقشه در فایل ثبت نشده؛ نقشه را به منطقه‌ی خود ببرید',6000);
  const z=map.getZoom(),z2=Math.min(Math.max(z,m.minzoom),m.maxzoom+6);
  if(z2!==z)map.setView(map.getCenter(),z2,{animate:false});
@@ -4215,7 +4276,7 @@ const mkEligible=kind=>layers.filter(l=>!l.res&&!l.virt&&!l.name.endsWith(ADD_SU
 function mkTgtLayer(){const e=$('mkTgt');if(!e||!e.value)return null;return layers.find(l=>String(l.id)===e.value)||null}
 const mkAddedOf=T=>layers.find(l=>l.name===T.name+ADD_SUF);
 const mkAllFeats=T=>{const A=mkAddedOf(T);return(T.geo.features||[]).concat(A?A.geo.features:[])};
-/* ---- v01.01.03: تشخیص نوع و گروه‌بندی مقدارهای هر ستون (حداکثر ۲۰ مقدار) + ورودی تایپ‌دار برای فرم نشانگر و ویرایش ---- */
+/* ---- v01.01.04: تشخیص نوع و گروه‌بندی مقدارهای هر ستون (حداکثر ۲۰ مقدار) + ورودی تایپ‌دار برای فرم نشانگر و ویرایش ---- */
 const GN_PIN='<svg viewBox="0 0 44 60" aria-hidden="true"><circle cx="22" cy="19" r="17" fill="#5b5ff5" stroke="#fff" stroke-width="2.5"/><circle cx="22" cy="19" r="6.5" fill="#fff"/><rect x="20.8" y="36" width="2.4" height="22" rx="1.2" fill="#3b3f63"/></svg><i></i>';
 const MK_IDLIKE=/(^|[_\s-])(id|uid|code|no|num|number|seq)$|^(id|code)(?![a-z])|شماره|کد|ردیف/i;
 const MK_DATE_RX=/^\d{3,4}[-\/.]\d{1,2}[-\/.]\d{1,2}/;
@@ -7036,13 +7097,13 @@ function uiBuild(){
  ['bR','bE','bNet','bS','bB','bT','bReport','bSet','bGd'].forEach(id=>{const b=$(id);if(b){b.classList.add('tile');grid.appendChild(b)}});
  ['bL','bMk','bI','bPx'].forEach(id=>bar.appendChild($(id)));
  bar.appendChild($('bMore'))}
-/* v01.01.03: کلاس موقت «pressing» تا لمس‌های خیلی سریع هم دیده شوند (iOS/Android) */
+/* v01.01.04: کلاس موقت «pressing» تا لمس‌های خیلی سریع هم دیده شوند (iOS/Android) */
 (function(){const SEL='button,.tile,.btn,[role=button],summary,.leaflet-bar a';let cur=null,tm=0;
  document.addEventListener('pointerdown',e=>{const t=e.target&&e.target.closest&&e.target.closest(SEL);if(!t||t.disabled)return;if(cur&&cur!==t)cur.classList.remove('pressing');cur=t;clearTimeout(tm);t.classList.add('pressing')},{passive:true,capture:true});
  const end=()=>{if(!cur)return;const t=cur;clearTimeout(tm);tm=setTimeout(()=>{t.classList.remove('pressing');if(cur===t)cur=null},170)};
  ['pointerup','pointercancel','pointerleave','dragstart'].forEach(ev=>document.addEventListener(ev,end,{passive:true,capture:true}));
  document.addEventListener('touchstart',function(){},{passive:true})})();
-const APP_VER='01.01.03'; try{localStorage.removeItem('webgis_geo')}catch(e){} /* major.minor.counter — the last number grows by 1 with every change */
+const APP_VER='01.01.04'; try{localStorage.removeItem('webgis_geo')}catch(e){} /* major.minor.counter — the last number grows by 1 with every change */
 $('verLbl').textContent='ژئونگار — نسخه '+APP_VER.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);{const sv=document.getElementById('startupVer');if(sv)sv.textContent='نسخه '+APP_VER.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])}
 $('bMore').onclick=()=>openSheet('sMore');
 $('bFx').onclick=()=>openSheet('sFix');$('bReport').onclick=()=>openSheet('sReport');$('bPx').onclick=()=>openSheet('sPrx');$('bSet').onclick=()=>openSheet('sSet');$('bGd').onclick=()=>openSheet('sGuide');
@@ -7761,7 +7822,7 @@ addEventListener('popstate',()=>{
  if(hs.ign>0){hs.ign--;return}
  const n=hs.stk.pop();
  if(n==='pv')pvHide();else if(n==='pk')pickEnd(false);else if(n==='idpk')idPkEnd(false);else if(n==='mkpk')mkPickCancelDo();else if(n==='nav')navBack()});
-const NAVP={},NAV_PD={sBase:'sLayers',sOffline:'sLayers',sFix:'sMore',sSet:'sMore',sBackup:'sMore',sSave:'sMore',sEdit:'sFix',sRule:'sMore',sGuide:'sMore',sSnap:'sEdit',sTbl:'sLayers',sSec:'sMore',sNet:'sMore',sDashboard:'sMore'};
+const NAVP={},NAV_PD={sBase:'sLayers',sOffline:'sLayers',sFix:'sMore',sSet:'sMore',sBackup:'sMore',sSave:'sMore',sEdit:null,sRule:'sMore',sGuide:'sMore',sSnap:'sEdit',sTbl:'sLayers',sSec:'sMore',sNet:'sMore',sDashboard:'sMore'};
 const PAGES=['sSec','sTbl','sGuide','sSet','sLayers','sBackup','sSave','sBase','sOffline','sFix','sSnap','sSearch','sWork','sDashboard'];
 const SH_TITLE={sRule:'خط‌کش',sEdit:'اصلاح عارضه',sFix:'اصلاح عارضه',sMore:'سایر',sDashboard:'داشبورد مدیریتی GIS'};
 const ARROW='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
@@ -7810,7 +7871,7 @@ sheets.forEach(id=>{
 
 /* v1.05.80: «ویرایش» و «بررسی و توپولوژی» دو تب منوی «اصلاح عارضه» */
 {const mkTabs=cur=>{const d=document.createElement('div');d.className='seg fxTabs';d.innerHTML='<button type="button" data-t="edit">ویرایش</button><button type="button" data-t="fix">بررسی و توپولوژی</button>';d.querySelector('[data-t="'+cur+'"]').classList.add('on');
-  d.onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.t===cur)return;if(b.dataset.t==='edit')openSheet('sEdit','sFix');else openSheet('sFix','sMore')};return d};
+  d.onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.t===cur)return;const par=NAVP[cur==='edit'?'sEdit':'sFix']||null,to=b.dataset.t==='edit'?'sEdit':'sFix';openSheet(to);NAVP[to]=par};return d};
  $('sFix').querySelector(':scope>.shd').after(mkTabs('fix'));
  $('sEdit').querySelector(':scope>.shd').after(mkTabs('edit'));
  const bf=$('bFx');if(bf)bf.style.display='none'}
@@ -8660,16 +8721,11 @@ const GNA=(()=>{
  const limRemain=()=>0;
  function limFail(l0,now){const n=Math.max(now,l0.lastTs||0),l=Object.assign(newLim(),l0,{lastTs:n});l.n++;if(l.n>=5)l.n=0;return l}
  /* ---- offline captcha ---- */
- function mkCaptcha(){
-  const t=Date.now();
-  if(rnd(2)===0){
-   const a=2+rnd(8),b=2+rnd(8),k=rnd(3);let q,ans;
-   if(k===0){q=fa(a)+' + '+fa(b);ans=a+b}else if(k===1){const x=Math.max(a,b),y=Math.min(a,b);q=fa(x)+' − '+fa(y);ans=x-y}else{q=fa(a)+' × '+fa(b);ans=a*b}
-   return{kind:'input',q:'حاصل '+q+' چند می‌شود؟',ans:String(ans),t}}
-  const set=new Set();while(set.size<4)set.add(10+rnd(90));
-  const ch=[...set],mx=Math.max(...ch);
-  return{kind:'choice',q:'بزرگ‌ترین عدد را انتخاب کنید:',choices:ch.map(String),ans:String(mx),t}}
- const capOk=(c,v,now=Date.now())=>!!c&&now-c.t<=120e3&&en(String(v||'').trim())===c.ans;
+ /* کپچای تصویری آفلاین: ۵ رقم. اعداد فارسی/عربی هم پذیرفته می‌شود و هر نویسه‌ی غیرعددی نادیده گرفته می‌شود. */
+ const CAP_AB='0123456789';
+ const capNorm=v=>en(String(v||'')).replace(/[^0-9]/g,'');
+ function mkCaptcha(){let t='';for(let i=0;i<5;i++)t+=CAP_AB[rnd(CAP_AB.length)];return{kind:'image',q:'عددهای داخل تصویر را بنویسید',text:t,ans:t,t:Date.now()}}
+ const capOk=(c,v,now=Date.now())=>!!c&&now-c.t<=120e3&&capNorm(v)===c.ans;
  /* ---- tamper-evident audit chain ---- */
  async function sha(s){return[...new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('')}
  const lnk=(p,e)=>p+'|'+e.t+'|'+e.k+'|'+(e.u||'')+'|'+(e.d||'');
@@ -8683,7 +8739,7 @@ const GNA=(()=>{
    if(i>0&&e.p!==list[i-1].h)return{ok:false,at:i};
    if((await sha(lnk(e.p,e))).slice(0,16)!==e.h)return{ok:false,at:i}}
   return{ok:true,at:-1}}
- return{MIN_PW,MASTER,ITER,mkHash,chk,nrmUser,nrmCode,genRecovery,fmtRecovery,pwIssues,lockMs,newGuard,remain,onFail,onSuccess,newLim,limRemain,limFail,mkCaptcha,capOk,append,verify,fa,en}})();
+ return{MIN_PW,MASTER,ITER,mkHash,chk,nrmUser,nrmCode,genRecovery,fmtRecovery,pwIssues,lockMs,newGuard,remain,onFail,onSuccess,newLim,limRemain,limFail,mkCaptcha,capOk,capNorm,append,verify,fa,en}})();
 /*GNA-PURE-END*/
 
 /*GNA-UI-START*/
@@ -8741,15 +8797,25 @@ const GNA=(()=>{
   $('gnCp').onclick=async()=>{try{await navigator.clipboard.writeText(f);$('gnCp').textContent='کپی شد'}catch(e){const r=document.createRange();r.selectNodeContents($('gnRc'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('gnCp').textContent='کد انتخاب شد؛ کپی کنید'}};
   $('gnNx').onclick=()=>{card.onkeydown=null;next()}}
  /* --- login --- */
+ function drawCap(cv,txt){
+  const W=cv.width,H=cv.height,x=cv.getContext('2d'),R=n=>Math.random()*n;
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#e6f2ec');g.addColorStop(1,'#f6ecd9');x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(let i=0;i<70;i++){x.fillStyle='rgba('+(30+R(120)|0)+','+(80+R(100)|0)+','+(70+R(100)|0)+','+(.15+R(.3))+')';x.beginPath();x.arc(R(W),R(H),.6+R(1.8),0,7);x.fill()}
+  for(let i=0;i<4;i++){x.strokeStyle='rgba('+(20+R(120)|0)+','+(60+R(100)|0)+','+(60+R(120)|0)+','+(.35+R(.3))+')';x.lineWidth=1+R(1.4);x.beginPath();x.moveTo(R(20),R(H));x.bezierCurveTo(W*.3,R(H),W*.6,R(H),W-R(20),R(H));x.stroke()}
+  const n=txt.length,step=(W-30)/n,cols=['#0b3d2e','#7a2e0e','#17407a','#5b1f6b','#14532d'];
+  for(let i=0;i<n;i++){x.save();x.translate(18+step*i+step/2+R(6)-3,H/2+R(10)-5);x.rotate((R(50)-25)*Math.PI/180);x.transform(1,0,(R(30)-15)/100,1,0,0);
+   x.font=(R(2)>1?'800 ':'700 ')+(38+R(10)|0)+'px Arial,Helvetica,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle=cols[(R(cols.length))|0];x.fillText(txt[i],0,0);x.restore()}
+  for(let i=0;i<3;i++){x.strokeStyle='rgba('+(20+R(100)|0)+','+(40+R(100)|0)+','+(40+R(100)|0)+',.55)';x.lineWidth=1.2+R(1.2);x.beginPath();x.moveTo(R(30),R(H));x.lineTo(W-R(30),R(H));x.stroke()}}
  function renderLogin(){
   brandMode='login';stop();mark();const g=ls.get(K.guard,GNA.newGuard()),now=Date.now(),rm=0;g.needCaptcha=true;g.lockUntil=0;
   if(g.needCaptcha&&(!captcha||Date.now()-captcha.t>120e3))captcha=GNA.mkCaptcha();
   let cap='';
   if(g.needCaptcha&&captcha){
-   cap=`<div class="gncap"><div class="gnq">🛡 تأیید انسانی: ${E(captcha.q)}</div>`+(captcha.kind==='input'?`<input id="gnC" type="text" inputmode="numeric" autocomplete="off" aria-label="پاسخ کپچا">`:`<div class="gnch" id="gnCh">${captcha.choices.map(c=>`<button type="button" data-v="${c}">${fa(c)}</button>`).join('')}</div><input type="hidden" id="gnC">`)+'</div>'}
+   cap=`<div class="gncap"><div class="gnq">🛡 تأیید انسانی: ${E(captcha.q)}</div><div class="gncv"><canvas id="gnCv" width="280" height="90" aria-label="تصویر کپچا"></canvas><button type="button" id="gnCr" class="gncr" title="تصویر جدید" aria-label="تصویر جدید"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div><input id="gnC" type="text" dir="ltr" inputmode="numeric" pattern="[0-9۰-۹٠-٩]*" enterkeyhint="done" autocomplete="off" spellcheck="false" maxlength="8" placeholder="عدد تصویر را بنویسید" aria-label="پاسخ کپچا"></div>`}
   card.innerHTML=brandH()+fld('gnU','نام کاربری','text','autocomplete="username" value="'+E(lastU)+'"')+pwField('gnP','رمز عبور','current-password')+`<input id="gnW" class="gnw" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">`+cap+msgH()+`<div id="gnLk" class="gnm" style="display:${rm?'block':'none'}"></div><button type="button" class="gnbtn" id="gnGo">ورود</button><button type="button" class="gnlink" id="gnFg">فراموشی رمز عبور / بازیابی</button>`;
   wireEyes();$('gnU').oninput=$('gnP').oninput=$('gnU').onchange=$('gnP').onchange=()=>{inputs++;lastU=$('gnU').value};
-  const ch=$('gnCh');if(ch)ch.querySelectorAll('button').forEach(b=>b.onclick=()=>{$('gnC').value=b.dataset.v;ch.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+  if($('gnC'))$('gnC').addEventListener('input',function(){const v=GNA.capNorm(this.value);if(v!==this.value)this.value=v});
+  if($('gnCv')){drawCap($('gnCv'),captcha.text);$('gnCr').onclick=()=>{captcha=GNA.mkCaptcha();drawCap($('gnCv'),captcha.text);$('gnC').value='';$('gnC').focus()}}
   $('gnGo').onclick=doLogin;$('gnFg').onclick=()=>{setMsg('');renderRecover()};card.onkeydown=e=>{if(e.key==='Enter')doLogin()};
   if(rm)startCount(rm)}
  function startCount(){
@@ -8828,14 +8894,15 @@ const GNA=(()=>{
   stop();sessUser=u;idleMs=cfgIdle();la=Date.now();ss.set({u,t:la,la});
   log(why==='setup'?'login_ok':'login_ok',(why==='setup'?'ورود پس از ساخت حساب':'ورود موفق')+(extra||''),u);
   card.onkeydown=null;card.innerHTML='';lock(false);window.dispatchEvent(new Event('resize'));try{if(typeof map!=='undefined')map.invalidateSize()}catch(e){}}
+ function closeAll(){try{document.querySelectorAll('.sheet.show').forEach(e=>e.classList.remove('show','peek'));if(typeof setMk==='function')setMk(false);if(typeof navSync==='function')navSync()}catch(e){}}
  function endSession(k,d){
-  if(!sessUser)return;const u=sessUser;sessUser='';ss.set(null);try{localStorage.setItem(K.out,String(Date.now()))}catch(e){}
+  if(!sessUser)return;const u=sessUser;sessUser='';closeAll();ss.set(null);try{localStorage.setItem(K.out,String(Date.now()))}catch(e){}
   log(k,d,u);captcha=null;setMsg(k==='timeout'?'به‌دلیل بی‌فعالیتی از حساب خارج شدید.':'');lock(true);renderLogin()}
  const touch=()=>{la=Date.now()};
  ['pointerdown','keydown','touchstart','wheel'].forEach(ev=>addEventListener(ev,touch,{passive:true,capture:true}));
  setInterval(()=>{if(!sessUser)return;if(Date.now()-la>idleMs)endSession('timeout','خروج خودکار پس از '+fa(Math.round(idleMs/60000))+' دقیقه بی‌فعالیتی');else{const s=ss.get();if(s){s.la=la;ss.set(s)}}},10000);
  document.addEventListener('visibilitychange',()=>{if(sessUser&&!document.hidden&&Date.now()-la>idleMs)endSession('timeout','خروج خودکار پس از '+fa(Math.round(idleMs/60000))+' دقیقه بی‌فعالیتی')});
- addEventListener('storage',e=>{if(e.key===K.out&&sessUser){sessUser='';ss.set(null);lock(true);setMsg('از حساب خارج شدید.');renderLogin()}});
+ addEventListener('storage',e=>{if(e.key===K.out&&sessUser){sessUser='';closeAll();ss.set(null);lock(true);setMsg('از حساب خارج شدید.');renderLogin()}});
  /* ---------- security page ---------- */
  const pg=()=>$('secBody');
  let sf='all',shown=150,chain=null;
