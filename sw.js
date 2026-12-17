@@ -1,4 +1,4 @@
-const V='webgis-v01.01.05-r7',TILE='webgis-tiles-v1',OFF='webgis-offline-v1';
+const V='webgis-v01.01.05-r8',TILE='webgis-tiles-v1',OFF='webgis-offline-v1';
 const KEEP=[V,TILE,OFF];            // OFF (نقشه‌های ذخیره‌شده برای آفلاین) هرگز پاک نمی‌شود
 const LOCAL=['./lib/leaflet.min.js','./lib/leaflet.min.css','./lib/images/layers.png','./lib/images/layers-2x.png','./lib/images/marker-icon.png','./lib/images/marker-icon-2x.png','./lib/images/marker-shadow.png','./lib/turf.min.js','./lib/jszip.min.js','./lib/jsQR.min.js','./lib/zxing.min.js'];
 const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png','./icon.svg','./favicon-48.png','./favicon.ico','./apple-touch-icon.png','./mbtiles.js','./guide.html','./bye.html'];
@@ -8,7 +8,7 @@ const PUBTILE=/openstreetmap\.org|arcgisonline\.com|opentopomap\.org/;
 const get=(u,o)=>fetch(u,o).then(r=>{if(!r.ok)throw 0;return r});
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(async c=>{
  await Promise.all(CORE.map(u=>get(u,{cache:'reload'}).then(r=>c.put(u,r)).catch(()=>{})));
- await Promise.all(LOCAL.map(u=>get(u,{cache:'reload'}).then(r=>c.put(u,r)).catch(()=>CDN[u]&&get(CDN[u]).then(r=>c.put(u,r)).catch(()=>{}))))}))});
+ await Promise.all(LOCAL.map(u=>caches.match(u).then(h=>h||get(u,{cache:'reload'})).then(r=>c.put(u,r)).catch(()=>CDN[u]&&get(CDN[u]).then(r=>c.put(u,r)).catch(()=>{}))))}))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>!KEEP.includes(k)&&k.indexOf('webgis-lite-')!==0).map(k=>caches.delete(k)))).then(()=>clients.claim())));
 async function trim(name,max){const k=await caches.open(name),ks=await k.keys();for(const x of ks.slice(0,Math.max(0,ks.length-max)))await k.delete(x)}
 const off=async u=>(await caches.open(OFF)).match(u);
@@ -30,6 +30,7 @@ self.addEventListener('fetch',e=>{
  const r=e.request;if(r.method!=='GET')return;
  const u=new URL(r.url),p=u.pathname;
  if(u.origin===location.origin){
+   if(p.endsWith('/sw.js'))return;
    if(/\/(guide\.html|manifest\.json|icon\.svg|icon-\d+\.png|icon-maskable-\d+\.png|favicon-48\.png|favicon\.ico|apple-touch-icon\.png)$/.test(p))return e.respondWith(netFirst(r));
   return e.respondWith(shell(r))}
  if(u.hostname==='cdnjs.cloudflare.com'||u.hostname==='cdn.jsdelivr.net'){
