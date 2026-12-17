@@ -1906,7 +1906,7 @@ $('bM').onclick=ev=>{if(ev&&ev.preventDefault)ev.preventDefault();
   $('bM').classList.add('on');
   if(first){map.setView(myPos,16);first=false}
     updNav()},
-  e=>{if(typeof gpsGuide==='function')gpsGuide(e);else toast('خطای GPS: '+(e.code===1?'مرورگر اجازه موقعیت نداده (تنظیمات سایت یا آدرس ناامن)':e.code===2?'موقعیت در دسترس نیست؛ فضای باز را امتحان کنید':'زمان دریافت موقعیت تمام شد'),7000);if(watchId!==null)navigator.geolocation.clearWatch(watchId);$('gps').textContent='GPS خاموش';$('gps').className='pill off';watchId=null;first=true;$('bM').classList.remove('on')},
+  e=>{if(e.code!==1&&myPos){$('gps').textContent='GPS: در انتظار سیگنال';return}if(typeof gpsGuide==='function')gpsGuide(e);else toast('خطای GPS: '+(e.code===1?'مرورگر اجازه موقعیت نداده (تنظیمات سایت یا آدرس ناامن)':e.code===2?'موقعیت در دسترس نیست؛ فضای باز را امتحان کنید':'زمان دریافت موقعیت تمام شد'),7000);if(watchId!==null)navigator.geolocation.clearWatch(watchId);$('gps').textContent='GPS خاموش';$('gps').className='pill off';watchId=null;first=true;$('bM').classList.remove('on')},
   {enableHighAccuracy:true,maximumAge:2000,timeout:120000})};
 
 
@@ -9644,6 +9644,62 @@ function later(){if(!t)t=setTimeout(scan,300)}
 const st=applyStamp;applyStamp=function(f,fx,kind){if(kind==='ویرایش')edited.add(f);return st.apply(this,arguments)};
 const sv=saveL;saveL=function(){later();return sv.apply(this,arguments)};
 const r=renderList;renderList=function(){const x=r.apply(this,arguments);later();return x};later()})();
+</script>
+<style>#mkCenterPin.sn svg circle:first-child{fill:#27ae60}</style>
+<script>
+/* نشانگر نقطه‌ای: Snap به لایه‌های خطی روشن؛ فقط رنگ سر نشانگر سبز می‌شود */
+(()=>{let cache=null,hit=null,raf=0;const pin=$('mkCenterPin');
+const lines=()=>{const o=[];layers.forEach(l=>{if(l.virt||!l.lyr||!map.hasLayer(l.lyr))return;(l.geo.features||[]).forEach(f=>{if(f.geometry&&/LineString/.test(f.geometry.type)){const p=[];snapParts(f.geometry,p);p.forEach(c=>o.push({c,l}))}})});return o};
+function find(){const ll=map.getCenter(),m=map.distance(map.containerPointToLatLng([0,0]),map.containerPointToLatLng([14,0]));let best=null;
+ (cache||(cache=lines())).forEach(x=>{const b=nearPart(x.c,ll.lng,ll.lat,m);if(b&&(!best||b.d<best.b.d))best={b,...x}});
+ if(!best)return null;const v=best.b.vd<=m*.6?best.c[best.b.k]:best.b.ll;return{ll:L.latLng(v[1],v[0]),c:best.c,l:best.l}}
+const paint=()=>{raf=0;pin.classList.toggle('sn',!!(mkPicking&&mkType==='pt'&&find()))};
+map.on('move zoomend',()=>{if(mkPicking&&mkType==='pt'&&!raf)raf=requestAnimationFrame(paint)});
+const ui=mkPickDockUI;mkPickDockUI=function(){const x=ui.apply(this,arguments);cache=null;paint();return x};
+const ok=$('mkPickOk').onclick;$('mkPickOk').onclick=function(e){const pt=mkPicking&&mkType==='pt';cache=null;const s=pt?find():null;ok.call(this,e);if(!pt)return;pin.classList.remove('sn');hit=s;if(s){mkPoint=s.ll;mkUI()}};
+const add=addMarker;addMarker=async function(lat,lon){const h=hit;const x=await add.apply(this,arguments);
+ if(h&&mkPoint===null&&h.ll.lat===lat&&h.ll.lng===lon){hit=null;const b=nearPart(h.c,lon,lat,.08);
+  if(b&&b.vd>.03&&layers.includes(h.l)&&await dlg('روی خط مقصد Node ساخته شود؟')){ensureNode(h.c,[+lon.toFixed(7),+lat.toFixed(7)]);rebuild(h.l);saveL(h.l)}}
+ return x}})();
+</script>
+<script>
+/* ستون‌های UUID: برای عارضه‌ی جدید خودکار و یکتا ساخته می‌شوند */
+(()=>{const RX=/^\{?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}?$/i,NAME=/uuid|guid|global_?id/i,cache=new WeakMap();
+function cols(l){if(!l)return{};const F=l.geo.features||[];let c=cache.get(l);if(c&&c.F===F&&c.n===F.length)return c.r;
+ const vals={},r={};Object.keys((l.schema&&l.schema.f)||{}).forEach(k=>vals[k]=[]);
+ F.forEach(f=>Object.entries(f.properties||{}).forEach(([k,v])=>{(vals[k]||(vals[k]=[]));if(v!=null&&String(v).trim()!=='')vals[k].push(String(v).trim())}));
+ for(const[k,a] of Object.entries(vals)){
+  /* مقدار پرتکرار = ارجاع به رکورد دیگر، نه شناسه‌ی خود عارضه */
+  if(a.length?a.every(v=>RX.test(v))&&new Set(a).size>=a.length*.9:NAME.test(k))r[k]=a[0]||''}
+ cache.set(l,{F,n:F.length,r});return r}
+function make(sample){const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;
+ let h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('').replace(/(.{8})(.{4})(.{4})(.{4})/,'$1-$2-$3-$4-');
+ if(/[A-F]/.test(sample))h=h.toUpperCase();return sample[0]==='{'?'{'+h+'}':h}
+const sch=mkSchemaOf;mkSchemaOf=function(l){const u=cols(l);return sch.apply(this,arguments).map(f=>f.k in u?{...f,auto:'uuid',req:false}:f)};
+const lock=mkLockedKey;mkLockedKey=function(l,k,f){return(f&&mkIsCreated(f)&&k in cols(l))||lock.apply(this,arguments)};
+const st=applyStamp;applyStamp=function(f,fx,kind){const x=st.apply(this,arguments);
+ const own=layers.find(l=>l.geo.features.includes(f)),isNew=kind==='ایجاد';
+ const l=own||(mkMode&&mkTgtLayer())||editL;
+ if(isNew||(kind==='ویرایش'&&mkIsCreated(f)))for(const[k,s] of Object.entries(cols(l))){const v=f.properties[k];if(isNew||v==null||v==='')f.properties[k]=make(s)}
+ return x}})();
+</script>
+<style>.me{position:relative}.me:before{content:"";position:absolute;left:-17px;top:-17px;width:44px;height:44px;border-radius:50%;background:#1a73e8;animation:bcnP 1.2s ease-out infinite;pointer-events:none}
+.me i{display:none;position:absolute;left:5px;top:5px;width:0;height:0}.me i:before{content:"";position:absolute;left:-8px;top:-25px;border:8px solid transparent;border-top:0;border-bottom:15px solid #0b57d0;filter:drop-shadow(0 0 2px #fff)}.me.dir i{display:block}</style>
+<script>
+/* موقعیت من: چشمک‌زن، فلش جهت حرکت و دنبال‌کردن نقشه (بدون ترسیم مسیر) */
+(()=>{let follow=true,last=null,head=null,moved=0,lock=null;
+const busy=()=>mkMode||ruler||(ed.active&&ed.mode!=='attr')||(idm.active&&idm.phase==='draw')||rt.pick||(map._popup&&map.hasLayer(map._popup));
+const brg=(a,b)=>{const r=Math.PI/180,d=(b[1]-a[1])*r,y=Math.sin(d)*Math.cos(b[0]*r),x=Math.cos(a[0]*r)*Math.sin(b[0]*r)-Math.sin(a[0]*r)*Math.cos(b[0]*r)*Math.cos(d);return(Math.atan2(y,x)/r+360)%360};
+const awake=async()=>{try{if(watchId!==null&&!document.hidden&&navigator.wakeLock&&(!lock||lock.released))lock=await navigator.wakeLock.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',awake);
+map.on('dragstart',()=>{if(follow&&watchId!==null){follow=false;toast('برای دنبال‌کردن دوباره، دکمه‌ی موقعیت را بزنید')}});
+$('bM').addEventListener('click',()=>{follow=true});
+const nav=updNav;updNav=function(){const x=nav.apply(this,arguments);if(!myPos||!meM||watchId===null)return x;awake();
+ const e=meM.getElement()&&meM.getElement().querySelector('.me');
+ if(!last)last=myPos;else{const d=map.distance(last,myPos);if(d>=Math.max(4,Math.min((myFix.acc||0)*.5,25))){head=brg(last,myPos);last=myPos;moved=Date.now()}}
+ if(e){if(!e.firstChild)e.appendChild(document.createElement('i'));const on=head!==null&&Date.now()-moved<10000;e.classList.toggle('dir',on);if(on)e.firstChild.style.transform='rotate('+head+'deg)'}
+ if(follow&&!busy()){const p=map.latLngToContainerPoint(myPos),s=map.getSize();if(Math.abs(p.x-s.x/2)>s.x*.15||Math.abs(p.y-s.y/2)>s.y*.15)map.panTo(myPos,{animate:true,duration:.5})}
+ return x}})();
 </script>
 </body>
 </html>
