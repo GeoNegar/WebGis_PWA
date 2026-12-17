@@ -9621,5 +9621,29 @@ const save0=mkSaveTarget;mkSaveTarget=async(kind,lat,lon)=>{const t=T();if(!t||k
   if(nodes||how==='cut'){rebuild(t);saveL(t)}
  }finally{ov=null;busy=false}}})();
 </script>
+<script>
+/* لایه‌ی بدون رکورد از فهرست، نقشه و حافظه حذف می‌شود */
+(()=>{let t=0;const prune=()=>{t=0;const e=layers.filter(l=>!l.virt&&!(l.geo.features||[]).length);if(!e.length)return;e.forEach(l=>removeLayerObj(l));renderList()};
+const later=()=>{if(!t)t=setTimeout(prune)};
+const r=renderList;renderList=function(){const x=r.apply(this,arguments);later();return x};
+const sv=saveL;saveL=function(){later();return sv.apply(this,arguments)};later()})();
+</script>
+<script>
+/* عارضه‌ی ثبت‌شده‌ای که اطلاعاتش خالی شود (با تأیید) حذف می‌شود؛ لایه‌ی خالی هم خودکار پاک می‌شود */
+(()=>{const AUTO=['کد','کد دستگاه','تاریخ','تاریخ شمسی','زمان','طول (متر)','مساحت (متر مربع)','محیط (متر)','منبع','تاریخ ویرایش','زمان ویرایش'];
+const had=new WeakMap(),edited=new WeakSet();let t=0,asking=false;
+const mine=(l,f)=>l.user||mkIsCreated(f);
+const info=(l,f)=>Object.entries(f.properties||{}).some(([k,v])=>v!=null&&String(v).trim()!==''&&!AUTO.includes(k)&&!UKEYS.includes(k)&&!mkLockedKey(l,k,f));
+async function scan(){t=0;if(asking)return later();const bad=[];
+ layers.forEach(l=>{if(l.virt||l.res)return;(l.geo.features||[]).forEach(f=>{if(!mine(l,f))return;const now=info(l,f);if(!now&&(had.get(f)||edited.has(f)))bad.push([l,f]);had.set(f,now);edited.delete(f)})});
+ if(!bad.length)return;asking=true;
+ try{if(await dlg('اطلاعات '+bad.length+' عارضه‌ی ثبت‌شده خالی شده است. عارضه حذف شود؟ (لایه‌ای که خالی بماند هم حذف می‌شود)')){
+  map.closePopup();bad.forEach(([l,f])=>{if(!layers.includes(l)||!l.geo.features.includes(f))return;
+   if(mkIsCreated(f))mkRemoveCreated(l,f);else{l.geo.features=l.geo.features.filter(x=>x!==f);rebuild(l)}})}}finally{asking=false}}
+function later(){if(!t)t=setTimeout(scan,300)}
+const st=applyStamp;applyStamp=function(f,fx,kind){if(kind==='ویرایش')edited.add(f);return st.apply(this,arguments)};
+const sv=saveL;saveL=function(){later();return sv.apply(this,arguments)};
+const r=renderList;renderList=function(){const x=r.apply(this,arguments);later();return x};later()})();
+</script>
 </body>
 </html>
