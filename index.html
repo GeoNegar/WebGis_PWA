@@ -3,24 +3,27 @@
 <head>
 <meta charset="utf-8">
 <script>
-/* بررسی نسخه روی صفحه‌ی لوگو: اگر نسخه‌ی سرور با نسخه‌ی این صفحه فرق داشت، اعلان و به‌روزرسانی پیش از ورود */
-window.gnVer=(async()=>{const PV='webgis-v01.01.06-r2';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+/* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
+try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
+window.gnVer=(async()=>{const PV='webgis-v01.01.07-r4';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
-const v=(x.match(/const V='([^']+)'/)||[])[1];if(!v||v===PV||sessionStorage.getItem('gnU')===v)return;
-const d=document.createElement('div');d.id='gnNewVer';d.textContent='نسخه‌ی جدید یافت شد؛ در حال به‌روزرسانی…';d.style.cssText='position:fixed;left:16px;right:16px;bottom:12%;z-index:2147483647;background:#0f5c4a;color:#fff;border-radius:14px;padding:14px;text-align:center;font:600 15px sans-serif;direction:rtl';
-document.documentElement.appendChild(d);
-const reg=await sw.getRegistration();reg.update().catch(()=>{});
-for(let i=0;i<130;i++){await new Promise(r=>setTimeout(r,300));if(await caches.has(v)&&!reg.installing&&!reg.waiting&&reg.active&&reg.active.state==='activated'){sessionStorage.setItem('gnU',v);location.reload();await new Promise(()=>{})}}
-d.remove()}catch(e){const d=document.getElementById('gnNewVer');if(d)d.remove()}})();
+const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v)window.gnUpd=v}catch(e){}})();
+(async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
+for(let i=0;i<80;i++){const s=document.getElementById('startupSplash');if(!s||s.classList.contains('done'))break;await z(100)}
+const d=document.createElement('div');d.id='gnNewVer';d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:linear-gradient(#e6f2ee,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:600 17px sans-serif;color:#0f5c4a;direction:rtl;text-align:center;padding:24px';
+d.innerHTML='<div style="font-size:44px">⬇️</div><div>نسخه‌ی جدید سامانه یافت شد</div><div style="font-size:14px;font-weight:400;color:#355">در حال به‌روزرسانی… پس از پایان، صفحه‌ی ورود نمایش داده می‌شود</div>';document.documentElement.appendChild(d);
+try{const reg=await navigator.serviceWorker.getRegistration();reg.update().catch(()=>{});
+for(let i=0;i<130;i++){await z(300);if(await caches.has(v)&&!reg.installing&&!reg.waiting&&reg.active&&reg.active.state==='activated'){sessionStorage.setItem('gnU',v);sessionStorage.setItem('gnSkipSp','1');location.reload();await new Promise(()=>{})}}}catch(e){}
+d.remove()})();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ژئونگار — GeoNegar</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#087fbd">
 <script>try{var __t=JSON.parse(localStorage.getItem("webgis_settings")||"{}").theme,__h=new Date().getHours();document.documentElement.dataset.theme=(__t==="dark"||(__t==="auto"&&(__h<6||__h>=18)))?"dark":"light"}catch(e){}</script>
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=01.01.06">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=01.01.06">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=01.01.06">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=01.01.07">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=01.01.07">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=01.01.07">
 <link rel="stylesheet" href="lib/leaflet.min.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
 <style>
 :root{--bg:#f4f6f3;--fg:#17261f;--pri:#1f6f5c;--pri2:#e8f1ee;--bd:#cfd9d3}
@@ -725,7 +728,7 @@ body.gnMkOpen #sMark{display:none!important}
 .gnmk-bd{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 14px 0;flex:1;min-height:0}
 .gnmk-bd #mkForm>.bgrid{position:sticky;bottom:0;background:#fff;margin:6px 0 0;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #e3ebe7;z-index:2}
 .gnmk-bd #mkForm .row{flex-wrap:wrap}
-/* v01.01.06: چیدمان یکدست کادر ثبت و پنل نشانگر */
+/* v01.01.07: چیدمان یکدست کادر ثبت و پنل نشانگر */
 .gnmk-card{background:var(--sf,#fff);color:var(--fg,#1d2b25);width:min(560px,100%)}
 @media(min-width:720px){#gnMkDlg{align-items:center;padding:16px}.gnmk-card{width:min(560px,calc(100% - 32px));border-radius:16px;max-height:84vh}}
 .gnmk-bd .btn,.gnmk-bd .icb{box-sizing:border-box;min-height:44px;margin:0;padding:9px 12px;border-radius:10px;font-size:14px;line-height:1.45;display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:6px;width:100%;cursor:pointer}
@@ -744,7 +747,7 @@ body.gnMkOpen #sMark{display:none!important}
 @media(min-width:720px){
  #sMark.sheet:not(.peek){left:0!important;right:0!important;margin-left:auto!important;margin-right:auto!important;width:min(560px,calc(100% - 32px))!important;padding-left:16px!important;padding-right:16px!important}
 }
-/* v01.01.06: دوربین بالای کادرها، دکمه‌های هم‌اندازه، رأس‌های قابل جابه‌جایی در شناسایی */
+/* v01.01.07: دوربین بالای کادرها، دکمه‌های هم‌اندازه، رأس‌های قابل جابه‌جایی در شناسایی */
 #mkPickDock .mkPickActions:not(.l3) #mkPickOk,#mkPickDock .mkPickActions:not(.l3) #mkPickCancel{grid-column:auto!important;width:100%}
 .idv{width:20px;height:20px;margin:3px;border-radius:50%;background:#e91e63;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);transition:transform .15s}
 .idv.lift{transform:scale(1.35)}
@@ -779,7 +782,7 @@ body.gnMkOpen #sMark{display:none!important}
 .gnct-bd{padding:2px 8px 2px 4px}
 .leaflet-control-layers-list{max-height:62vh;overflow:auto}
 .gng-compact .lay>*:not(:first-child){display:none!important}.gng-compact .lay{padding-top:6px;padding-bottom:6px}.gng-compact .gng-bar .gng-new{display:none}
-/* v01.01.06 */
+/* v01.01.07 */
 .gng-add{border:1px solid #9db8ae;background:#fff;border-radius:8px;width:30px;height:28px;margin-left:6px;padding:0;font-size:14px;cursor:pointer;vertical-align:middle}
 .gng-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}
 .gng-head label{display:flex;align-items:center;gap:6px;font-size:13px}
@@ -994,7 +997,7 @@ return new Promise(function(r){res=r})}})();
 <g fill="#e53935"><use href="#gnPin" x="440" y="165" width="60" height="60" opacity=".5"/><use href="#gnPin" x="70" y="225" width="40" height="40" opacity=".28"/><use href="#gnPin" x="505" y="440" width="38" height="38" opacity=".26"/><use href="#gnPin" x="300" y="95" width="34" height="34" opacity=".22"/></g></svg><div id="gnCard"></div></div>
 <div id="startupSplash" role="status" aria-label="در حال آماده‌سازی ژئونگار">
  <div id="startupBrand">ژئونگار</div>
- <div id="startupLogoWrap"><img id="startupLogo" src="icon.svg?v=01.01.06" alt="نشان ژئونگار"></div>
+ <div id="startupLogoWrap"><img id="startupLogo" src="icon.svg?v=01.01.07" alt="نشان ژئونگار"></div>
  <div id="startupCaption">سامانه اطلاعات مکانی</div>
  <div id="startupVer">نسخه ۰۱.۰۱.۰۴</div>
 </div>
@@ -1120,10 +1123,7 @@ return new Promise(function(r){res=r})}})();
 <div class="row"><button class="btn" id="svGo">ذخیره لایه‌های انتخاب‌شده</button></div>
 <div style="font-size:12px;color:#666">نتایج «شمارش» و «شناسایی» در بخش «نتایج تحلیل» همین فهرست ذخیره می‌شوند و مثل لایه‌ها خروجی می‌گیرند. GeoPackage با WGS84 (EPSG:4326) ساخته می‌شود و عکس‌ها در ستون متنی نگهداری می‌شوند.<br>مختصات WGS84 به ترتیب طول، عرض. در GeoJSON عکس‌ها داخل فایل هستند؛ در بسته QGIS عکس‌ها به‌صورت فایل جدا در پوشه photos و با مسیر نسبی در فیلد photo ذخیره می‌شوند.</div></div>
 
-<div id="cam" style="display:none;position:fixed;inset:0;z-index:20500;background:#000">
-<video id="camV" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
-<div class="camTop"><button type="button" class="camIc" id="camX" aria-label="انصراف و خروج" title="انصراف و خروج"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="camHint">دوربین را به سمت هدف بگیرید و دکمه‌ی گرد را بزنید</div><span style="width:50px"></span></div>
-<div class="camBot"><span style="width:50px;height:50px;flex:none" aria-hidden="true"></span><button type="button" id="camShot" class="camShutter" aria-label="گرفتن عکس"><i></i></button><button type="button" class="camIc" id="camSw" aria-label="چرخش دوربین" title="چرخش دوربین"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.6M4 13a8 8 0 0 0 14.5 4.6"/><path d="M5.5 3v4h4M18.5 21v-4h-4"/></svg></button></div></div>
+<div id="cam" style="display:none;position:fixed;inset:0;z-index:20500;background:#000"><div id="camBox"><div class="cTop"><button type="button" class="cBtn" id="camFl" aria-label="فلش"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></button><button type="button" class="cBtn" id="camMn" aria-label="منو"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div><div id="camMenu" hidden><label><input type="checkbox" id="camGr"> خطوط راهنما</label><label><input type="checkbox" id="camHi"> کیفیت بالاتر</label></div><div class="cView"><video id="camV" playsinline muted></video><div id="camGrid"></div><button type="button" id="camZm">1X</button></div><div class="cBot"><div class="cMode">عکس</div><div class="cRow"><button type="button" class="camIc" id="camX" aria-label="خروج"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" id="camShot" class="camShutter" aria-label="گرفتن عکس"><i></i></button><button type="button" class="camIc" id="camSw" aria-label="چرخش دوربین"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.6M4 13a8 8 0 0 0 14.5 4.6"/><path d="M5.5 3v4h4.5M18.5 21v-4H14"/></svg></button></div></div><div id="camRev"><div class="cView"><img id="camRImg" alt=""></div><div class="cRow"><button type="button" class="camIc" id="camRX" aria-label="عکس دوباره"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" class="camIc" id="camRDl" aria-label="دانلود عکس"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg></button><button type="button" class="camIc" id="camROk" style="background:#16a34a" aria-label="تأیید"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div></div></div></div>
 
 <div id="scan" style="display:none;position:absolute;inset:0;z-index:1200;background:#000">
 <video id="scanV" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
@@ -1178,7 +1178,7 @@ return new Promise(function(r){res=r})}})();
 <div id="snInfo" style="font-size:13px"></div></div>
 
 <div id="sEdit" class="sheet mini">
-<div class="row" style="margin:0 0 6px"><button class="btn g" id="eFix">چسباندن گروهی</button><button class="btn g" style="display:none" id="eAttr">اطلاعات عارضه</button><button class="btn g" style="display:none" id="eNew">خط جدید</button><button class="btn g" id="ePt">نقطه روی خط</button><label style="font-size:13px"><input type="checkbox" id="eSnap" checked> Snap</label></div>
+<div class="row" style="margin:0 0 6px"><button class="btn g" id="eFix">چسباندن گروهی</button><button class="btn g" style="display:none" id="eAttr">اطلاعات عارضه</button><button class="btn g" style="display:none" id="eNew">خط جدید</button><button class="btn g" style="display:none" id="ePt">نقطه روی خط</button><label style="font-size:13px"><input type="checkbox" id="eSnap" checked> Snap</label></div>
 <div class="row" style="margin:0 0 6px"><label style="font-size:13px"><input type="checkbox" id="eNode" checked> ایجاد Node</label></div>
 <div id="eInfo" style="font-size:13px;margin-bottom:6px"></div>
 <div class="row" style="margin:0 0 6px"><input type="text" id="eName" placeholder="نام (اختیاری)" style="direction:rtl"></div>
@@ -1435,7 +1435,7 @@ return new Promise(function(r){res=r})}})();
 .tpRow .nwb{flex:none;white-space:nowrap}
 .tpLegend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin:6px 0}.tpLegend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:4px;vertical-align:-1px}
 .nwnum{background:#ffd600!important;border:2px solid #212121!important;color:#000!important;font-weight:800;border-radius:50%;padding:0 6px!important;box-shadow:none!important}.nwnum:before{display:none!important}
-/* ===== v01.01.06: بازخورد لمس — برجستگی/تورفتگی و تغییر رنگ هنگام کلیک روی همه‌ی دکمه‌ها ===== */
+/* ===== v01.01.07: بازخورد لمس — برجستگی/تورفتگی و تغییر رنگ هنگام کلیک روی همه‌ی دکمه‌ها ===== */
 button,.tile,.btn,[role=button]:not(.leaflet-marker-icon),summary,.leaflet-bar a,.leaflet-control a{-webkit-tap-highlight-color:rgba(32,150,120,.25);touch-action:manipulation;transition:transform .09s ease,box-shadow .09s ease,filter .09s ease,background-color .09s ease}
 button:not(:disabled):not(.pr-off),.tile,.btn,[role=button]:not(.leaflet-marker-icon),summary,.leaflet-bar a{box-shadow:0 1px 2px rgba(0,0,0,.12)}
 button:not(:disabled):active,.tile:active,.btn:active,[role=button]:not(.leaflet-marker-icon):active,summary:active,.leaflet-bar a:active,.pressing:not(.leaflet-marker-icon){transform:scale(.95)!important;filter:brightness(.86) saturate(1.15);box-shadow:inset 0 3px 7px rgba(0,0,0,.28)!important}
@@ -2940,7 +2940,7 @@ function popEl(L_,f){
  const imgs=Object.keys(p).filter(k=>isImg(p[k])).map(k=>p[k]);
  imgs.forEach((v,ix)=>{const i=document.createElement('img');i.alt='عکس';i.className='pimg';i.title='برای بزرگ‌نمایی لمس کنید';
   if(PH.isRef(v)){i.style.minHeight='40px';PH.src(v).then(u=>{if(u)i.src=u;else i.alt='عکس در مخزن پیدا نشد'})}else i.src=v;
-  i.onclick=()=>pvOpen(imgs,ix,String(p['نام']||L_.name));d.appendChild(i)});
+  i.onclick=()=>{window.gnPvMeta=window.gnFM&&gnFM(f);pvOpen(imgs,ix,String(p['نام']||L_.name))};d.appendChild(i)});
  if(imgs.length)d.insertAdjacentHTML('beforeend','<div style="font-size:11px;color:#888">برای نمایش تمام‌صفحه روی عکس بزنید</div>');
  d.insertAdjacentHTML('beforeend',coordHtml(f));
  {const c=featC(f);if(c)mk('کپی مختصات','g',async()=>toast(await copyText(cpText(c[1],c[0]))?'📋 کپی شد':'کپی ممکن نشد'))}
@@ -3738,7 +3738,7 @@ function addLayer(name,geo){
  renderList();PH.migGeo(geo).then(n=>{if(n)saveL(L_)}).catch(()=>{});const vc=vcount(geo);toast(`«${name}» بارگذاری شد: ${geo.features.length} عارضه، ${vc.toLocaleString('en')} رأس`+(zr?` — ${zr} ردیف محدوده/نقطه‌ی مبدأ شناسایی (فقط نمایشی) وارد نشد`:'')+(vc>400000?' — لایه سنگین است؛ در صورت کندی داده‌ی ساده‌شده بارگذاری کنید':''),(vc>400000||zr)?7000:3000);return L_}
 function stats(geo){let p=0,l=0,a=0;turf.flattenEach(geo,f=>{if(!f.geometry)return;const t=f.geometry.type;if(t==='Point')p++;else if(t==='LineString')l++;else a++});return{p,l,a}}
 /* v22: zoom to a layer (bbox from data, keeps the extent visible above the open panel) */
-function zoomLayer(L_){
+function zoomLayer(L_,z){
  let b=null;
  try{const bb=turf.bbox(L_.geo);if(bb.length>=4&&bb.slice(0,4).every(Number.isFinite))b=L.latLngBounds([bb[1],bb[0]],[bb[3],bb[2]])}catch(e){}
  if(!b||!b.isValid()){try{b=L_.lyr.getBounds()}catch(e){}}
@@ -3748,7 +3748,7 @@ function zoomLayer(L_){
  let pb=30;
  if(sh&&sh.classList.contains('show')&&!sh.classList.contains('peek')){const r=sh.getBoundingClientRect();pb=Math.max(30,Math.round(mr.bottom-r.top)+20)}
  if(pb>mr.height*.7){const sid=sh&&sh.id;if(sid&&typeof sheetPeek==='function')sheetPeek(sid,true);pb=60}
- try{map.fitBounds(b,{paddingTopLeft:[30,30],paddingBottomRight:[30,pb],maxZoom:18,animate:true})}
+ try{if(z)map.setView(map.unproject(map.project(b.getCenter(),z).add([0,(pb-30)/2]),z),z,{animate:false});else map.fitBounds(b,{paddingTopLeft:[30,30],paddingBottomRight:[30,pb],maxZoom:18,animate:true})}
  catch(e){try{map.setView(b.getCenter(),Math.min(17,map.getMaxZoom()||17))}catch(_){toast('زوم روی لایه ممکن نشد')}}
 }
 function renderList(){
@@ -3777,7 +3777,7 @@ function renderList(){
   lb.onclick=()=>{lp.hidden=!lp.hidden;if(!lp.hidden)labPanel(L_,lp)}}
   bz.onclick=()=>zoomLayer(L_);
   d.querySelector('.tblb').onclick=()=>atOpen(L_);
-  {const cb2=d.querySelector('.colb'),cp=d.querySelector('.colpanel');cb2.onclick=()=>{cp.hidden=!cp.hidden;if(!cp.hidden)colDelPanel(L_,cp,()=>{})}}
+  {const cb2=d.querySelector('.colb'),cp=d.querySelector('.colpanel');cb2.onclick=()=>{cp.hidden=!cp.hidden;if(!cp.hidden)colDelPanel(L_,cp,()=>{})};if(window.gnTyBtn)gnTyBtn(d,L_,cb2)}
   bd.onclick=async()=>{if(await dlg('لایه «'+L_.name+'» حذف شود؟')){removeLayerObj(L_);renderList()}};
   el.appendChild(d)}catch(e){console.error(e);d.textContent=L_.name+' (خطا در نمایش مشخصات)';el.appendChild(d)}})}
 renderList();
@@ -4331,7 +4331,7 @@ const mkEligible=kind=>layers.filter(l=>!l.res&&!l.virt&&!l.name.endsWith(ADD_SU
 function mkTgtLayer(){const e=$('mkTgt');if(!e||!e.value)return null;return layers.find(l=>String(l.id)===e.value)||null}
 const mkAddedOf=T=>layers.find(l=>l.name===T.name+ADD_SUF);
 const mkAllFeats=T=>{const A=mkAddedOf(T);return(T.geo.features||[]).concat(A?A.geo.features:[])};
-/* ---- v01.01.06: تشخیص نوع و گروه‌بندی مقدارهای هر ستون (حداکثر ۲۰ مقدار) + ورودی تایپ‌دار برای فرم نشانگر و ویرایش ---- */
+/* ---- v01.01.07: تشخیص نوع و گروه‌بندی مقدارهای هر ستون (حداکثر ۲۰ مقدار) + ورودی تایپ‌دار برای فرم نشانگر و ویرایش ---- */
 const GN_PIN='<svg viewBox="0 0 44 60" aria-hidden="true"><circle cx="22" cy="19" r="17" fill="#5b5ff5" stroke="#fff" stroke-width="2.5"/><circle cx="22" cy="19" r="6.5" fill="#fff"/><rect x="20.8" y="36" width="2.4" height="22" rx="1.2" fill="#3b3f63"/></svg><i></i>';
 const MK_IDLIKE=/(^|[_\s-])(id|uid|code|no|num|number|seq)$|^(id|code)(?![a-z])|شماره|کد|ردیف/i;
 const MK_DATE_RX=/^\d{3,4}[-\/.]\d{1,2}[-\/.]\d{1,2}/;
@@ -5189,7 +5189,7 @@ function edInfo(){
   +'<br><span style="color:#666">ضربه = رأس جدید | کشیدن رأس = جابه‌جایی (رنگ زنده تغییر می‌کند) | نقطه سفید = افزودن رأس<br><span style="color:#8e44ad">●</span> آزاد <span style="color:#27ae60">●</span> چسبیده (Snap)</span>';
  else if(ed.mode==='point')h=ed.pp?`<span style="color:#27ae60"><b>✔ ${ed.pp.type==='vertex'?'روی رأس':'روی خط'}</b></span> «${esc(ed.pp.L_.name)}» | فاصله از ابتدا: <b>${fmtD(ed.pp.loc)}</b><br>طول: <b dir="ltr">${ed.pp.latlng.lng.toFixed(6)}</b> | عرض: <b dir="ltr">${ed.pp.latlng.lat.toFixed(6)}</b><br><span style="color:#666">می‌توانید نقطه را بکشید؛ سبز = روی خط، بنفش = خارج از خط</span>`:'نزدیک یک خط ضربه بزنید تا نقطه روی آن بنشیند (سبز = موفق، نارنجی = نزدیک هیچ خطی نیست).';
  else if(ed.mode==='move')h='نقطه را بکشید (اگر Snap روشن باشد روی خط می‌چسبد) و «ثبت» را بزنید.';
- else h='<b>حالت ویرایش اطلاعات:</b> روی هر عارضه (نقطه، خط یا چندضلعی) از هر لایه ضربه بزنید؛ مشخصات آن نمایش داده می‌شود و قابل ویرایش است.<br><span style="color:#666">تغییر شکل: خط ← «ویرایش شکل خط»، نقطه ← «جابه‌جایی نقطه». خط جدید از «نشانگر ← خط».</span>';
+ else h='<b>حالت ویرایش اطلاعات:</b> روی هر عارضه (نقطه، خط یا چندضلعی) از هر لایه ضربه بزنید؛ مشخصات آن نمایش داده می‌شود و قابل ویرایش است.<br><span style="color:#666">تغییر شکل: خط ← «ویرایش شکل خط»، نقطه ← «جابه‌جایی نقطه». خط جدید و نقطه روی خط از «نشانگر».</span>';
  $('eInfo').innerHTML=h}
 function addVertex(ll){
  let sn=false;
@@ -7152,13 +7152,13 @@ function uiBuild(){
  ['bR','bE','bNet','bS','bB','bT','bReport','bSet'].forEach(id=>{const b=$(id);if(b){b.classList.add('tile');grid.appendChild(b)}});
  ['bL','bMk','bI','bPx'].forEach(id=>bar.appendChild($(id)));
  bar.appendChild($('bMore'))}
-/* v01.01.06: کلاس موقت «pressing» تا لمس‌های خیلی سریع هم دیده شوند (iOS/Android) */
+/* v01.01.07: کلاس موقت «pressing» تا لمس‌های خیلی سریع هم دیده شوند (iOS/Android) */
 (function(){const SEL='button,.tile,.btn,[role=button],summary,.leaflet-bar a';let cur=null,tm=0;
  document.addEventListener('pointerdown',e=>{const t=e.target&&e.target.closest&&e.target.closest(SEL);if(!t||t.disabled)return;if(cur&&cur!==t)cur.classList.remove('pressing');cur=t;clearTimeout(tm);t.classList.add('pressing')},{passive:true,capture:true});
  const end=()=>{if(!cur)return;const t=cur;clearTimeout(tm);tm=setTimeout(()=>{t.classList.remove('pressing');if(cur===t)cur=null},170)};
  ['pointerup','pointercancel','pointerleave','dragstart'].forEach(ev=>document.addEventListener(ev,end,{passive:true,capture:true}));
  document.addEventListener('touchstart',function(){},{passive:true})})();
-const APP_VER='01.01.06'; try{localStorage.removeItem('webgis_geo')}catch(e){} /* major.minor.counter — the last number grows by 1 with every change */
+const APP_VER='01.01.07'; try{localStorage.removeItem('webgis_geo')}catch(e){} /* major.minor.counter — the last number grows by 1 with every change */
 $('verLbl').textContent='ژئونگار — نسخه '+APP_VER.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);{const sv=document.getElementById('startupVer');if(sv)sv.textContent='نسخه '+APP_VER.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])}
 $('bMore').onclick=()=>openSheet('sMore');
 $('bFx').onclick=()=>openSheet('sFix');$('bReport').onclick=()=>openSheet('sReport');$('bPx').onclick=()=>openSheet('sPrx');$('bSet').onclick=()=>openSheet('sSet');$('bGd').onclick=()=>openSheet('sGuide');
@@ -8678,7 +8678,7 @@ function atZoom(i){
 $('atDelCol').onclick=()=>{const p=$('atDelP');p.hidden=!p.hidden;if(!p.hidden&&AT.L)colDelPanel(AT.L,p,()=>{p.hidden=true})};
 $('atW').onclick=e=>{
  const im=e.target.closest('[data-im]');
- if(im){const f=AT.L.geo.features[+im.dataset.im],v=f&&f.properties&&f.properties[AT.cols[+im.dataset.ic]];if(v)pvOpen([v],0,String((f.properties&&f.properties['نام'])||AT.L.name));return}
+ if(im){const f=AT.L.geo.features[+im.dataset.im],v=f&&f.properties&&f.properties[AT.cols[+im.dataset.ic]];if(v){window.gnPvMeta=window.gnFM&&gnFM(f);pvOpen([v],0,String((f.properties&&f.properties['نام'])||AT.L.name))}return}
  const z=e.target.closest('[data-z]');if(z)return atZoom(+z.dataset.z);
  const th=e.target.closest('th[data-c]');if(!th)return;
  const c=+th.dataset.c;
@@ -9736,5 +9736,120 @@ return x}})();
 </script>
 <script>/* اعلان دیرهنگام پس از ورود حذف شد؛ بررسی روی صفحه‌ی لوگو انجام می‌شود */
 gnUpdateNotice=function(){};</script>
+<script>
+/* ادمین: تغییر نوع داده‌ی ستون‌ها؛ خروجی در لایه‌ی جدید */
+(()=>{const TYPES=[['text','Aa','متن'],['int','123','عدد صحیح'],['float','1.5','عدد اعشاری'],['date','📅','تاریخ'],['datetime','🕒','تاریخ و زمان'],['bool','✓','بله/خیر'],['uuid','ID','UUID']],TN=Object.fromEntries(TYPES.map(t=>[t[0],t]));
+const RU=/^\{?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}?$/i,empty=v=>v==null||String(v).trim()==='';
+const fa=s=>String(s).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/٫/g,'.').replace(/[٬،]/g,',');
+const num=v=>{if(typeof v==='number')return Number.isFinite(v)?v:null;if(typeof v==='boolean')return null;let s=fa(v).trim();if(/^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)?+s:null};
+const uid=()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;return[...b].map(x=>x.toString(16).padStart(2,'0')).join('').replace(/(.{8})(.{4})(.{4})(.{4})/,'$1-$2-$3-$4-')};
+const p2=n=>String(n).padStart(2,'0');
+function dt(v,full){const m=fa(v).trim().replace(' ','T').match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:T(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$/);if(!m)return null;
+ const y=+m[1],mo=+m[2],d=+m[3];if(y<1700)return{bad:'سال '+y+' احتمالاً شمسی است'};const t=new Date(Date.UTC(y,mo-1,d));if(y>2999||t.getUTCMonth()!==mo-1||t.getUTCDate()!==d)return{bad:'تاریخ وجود ندارد'};
+ const D=y+'-'+p2(mo)+'-'+p2(d);return{v:full?D+'T'+p2(m[4]||0)+':'+(m[5]||'00')+':'+p2(m[6]||0):D,time:!!m[4]}}
+const BT={'true':1,'1':1,'yes':1,'بله':1,'درست':1,'صحیح':1,'فعال':1},BF={'false':1,'0':1,'no':1,'خیر':1,'نادرست':1,'غلط':1,'غیرفعال':1};
+function conv(v,t){if(empty(v))return{v:t==='text'?v:t==='uuid'?uid():null};
+ if(t==='text')return{v:typeof v==='object'?JSON.stringify(v):String(v)};
+ if(t==='int'||t==='float'){const n=num(v);if(n===null)return{bad:'عدد نیست'};if(t==='int'&&!Number.isInteger(n))return{bad:'اعشار دارد'};return{v:n}}
+ if(t==='date'||t==='datetime'){const r=dt(v,t==='datetime');return r?(r.bad?r:{v:r.v}):{bad:'قالب تاریخ شناخته نشد'}}
+ if(t==='bool'){if(typeof v==='boolean')return{v};const k=fa(v).trim().toLowerCase();return BT[k]?{v:true}:BF[k]?{v:false}:{bad:'بله/خیر نیست'}}
+ if(t==='uuid'){const s=String(v).trim();if(RU.test(s))return{v:s};const h=s.replace(/-/g,'');return/^[0-9a-f]{32}$/i.test(h)?{v:h.replace(/(.{8})(.{4})(.{4})(.{4})/,'$1-$2-$3-$4-')}:{bad:'UUID نیست'}}}
+function detect(vals){const a=vals.filter(v=>!empty(v));if(!a.length)return'text';if(a.every(v=>typeof v==='boolean'))return'bool';
+ if(a.every(v=>typeof v==='number'))return a.every(Number.isInteger)?'int':'float';if(!a.every(v=>typeof v==='string'))return'text';
+ if(a.every(v=>RU.test(v.trim())))return'uuid';const d=a.map(v=>dt(v,false));if(d.every(r=>r&&r.v))return d.some(r=>r.time)?'datetime':'date';return'text'}
+const label=(f,i)=>{const p=f.properties||{};return'ردیف '+(i+1)+(p['نام']?' ('+p['نام']+')':p['کد']?' ('+p['کد']+')':'')};
+function check(L_,col,t){const bad=[];(L_.geo.features||[]).forEach((f,i)=>{const p=f.properties;if(!p||!(col in p))return;const r=conv(p[col],t);if(r.bad)bad.push({i,f,v:p[col],why:r.bad})});return bad}
+function modal(html){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:9999;background:#0008;display:flex;align-items:flex-end;justify-content:center';
+ const b=document.createElement('div');b.style.cssText='background:#fff;color:#111;width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px;direction:rtl;display:grid;gap:8px';b.innerHTML=html;o.appendChild(b);document.body.appendChild(o);o.close=()=>o.remove();return{o,b}}
+const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function problems(L_,col,t,bad){const m=modal('<b>«'+E(col)+'» به «'+TN[t][2]+'» تبدیل نمی‌شود</b><div>'+bad.length+' مقدار سازگار نیست. ابتدا آن‌ها را در جدول مشخصات اصلاح کنید، سپس نوع را دوباره انتخاب کنید.</div>'+
+ bad.slice(0,8).map(x=>'<div style="font-size:13px;border-top:1px solid #ddd;padding-top:4px">'+E(label(x.f,x.i))+'<br><span dir="auto">«'+E(String(x.v).slice(0,40))+'»</span> — '+x.why+'</div>').join('')+(bad.length>8?'<div style="font-size:13px">و '+(bad.length-8)+' مورد دیگر…</div>':'')+
+ '<button class="btn" id="gP1">📋 رفتن به جدول مشخصات</button><button class="btn g" id="gP2">بستن</button>');
+ m.b.querySelector('#gP1').onclick=()=>{document.querySelectorAll('.gnTyM').forEach(e=>e.remove());m.o.close();atOpen(L_)};m.b.querySelector('#gP2').onclick=m.o.close}
+function open(L_){const F=L_.geo.features||[],cols=[];F.forEach(f=>Object.keys(f.properties||{}).forEach(k=>{if(!cols.includes(k)&&!UKEYS.includes(k))cols.push(k)}));
+ if(!cols.length)return toast('این لایه ستونی ندارد');const cur={},pend={};cols.forEach(c=>cur[c]=detect(F.map(f=>(f.properties||{})[c])));
+ const m=modal('');m.o.classList.add('gnTyM');const R=()=>{const n=Object.keys(pend).length;m.b.innerHTML='<b>🧬 نوع ستون‌ها — '+E(L_.name)+'</b><div style="font-size:13px;color:#555">روی نوع هر ستون بزنید تا نوع‌های دیگر نمایش داده شود.</div>'+
+  cols.map((c,i)=>{const t=pend[c]||cur[c];return'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #eee;padding:4px 0"><span dir="auto" style="word-break:break-all">'+E(c)+'</span><button class="btn g" data-i="'+i+'" style="white-space:nowrap;'+(pend[c]?'background:#d7f0e4':'')+'">'+TN[cur[c]][1]+(pend[c]?' ← '+TN[t][1]+' '+TN[t][2]:' '+TN[cur[c]][2])+'</button></div>'}).join('')+
+  '<button class="btn" id="gTn"'+(n?'':' disabled')+'>ساخت لایه‌ی جدید ('+n+' تغییر)</button><button class="btn g" id="gTx">بستن</button>';
+  m.b.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>pick(cols[+b.dataset.i]));m.b.querySelector('#gTx').onclick=m.o.close;m.b.querySelector('#gTn').onclick=make};
+ function pick(c){const s=modal('<b>نوع ستون «'+E(c)+'»</b>'+TYPES.map(t=>'<button class="btn g" data-t="'+t[0]+'">'+t[1]+' '+t[2]+(t[0]===cur[c]?' (فعلی)':'')+'</button>').join('')+'<button class="btn g" data-t="">انصراف</button>');
+  s.b.querySelectorAll('button').forEach(b=>b.onclick=()=>{const t=b.dataset.t;s.o.close();if(!t)return;if(t===cur[c]){delete pend[c];return R()}const bad=check(L_,c,t);if(bad.length)return problems(L_,c,t,bad);pend[c]=t;R()})}
+ function make(){const geo=JSON.parse(JSON.stringify(L_.geo));for(const[c,t]of Object.entries(pend)){const bad=check({geo},c,t);if(bad.length){delete pend[c];R();return problems(L_,c,t,bad)}
+   geo.features.forEach(f=>{if(f.properties&&c in f.properties)f.properties[c]=conv(f.properties[c],t).v})}
+  const nl=mkLayer(L_.name+' — نوع داده‌ی تغییریافته',geo,false);saveL(nl);renderList();m.o.close();toast('لایه‌ی جدید با '+Object.keys(pend).length+' ستون تبدیل‌شده ساخته شد')}
+ R()}
+window.gnTyBtn=(d,L_,after)=>{const b=document.createElement('button');b.type='button';b.className='btn g';b.textContent='🧬 نوع ستون‌ها';b.onclick=()=>open(L_);after.insertAdjacentElement('afterend',b)}})();
+</script>
+<style>#camBox{direction:ltr;position:absolute;inset:0;display:flex;flex-direction:column;background:#000;color:#fff}#camBox .cTop{flex:none;height:calc(env(safe-area-inset-top,0px) + 76px);padding:env(safe-area-inset-top,0px) 22px 0;display:flex;align-items:center;justify-content:space-between}
+.cBtn{background:none;border:0;color:#fff;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}.cBtn.on{color:#fbbf24}
+#camBox .cView{position:relative;flex:1;min-height:0;overflow:hidden}#camV,#camRImg{width:100%;height:100%;display:block;object-fit:cover}#camRImg{object-fit:contain}
+#camGrid{display:none;position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(33.3% - 1px),#fff7 calc(33.3% - 1px),#fff7 33.3%,transparent 33.3%,transparent calc(66.6% - 1px),#fff7 calc(66.6% - 1px),#fff7 66.6%,transparent 66.6%),linear-gradient(transparent calc(33.3% - 1px),#fff7 calc(33.3% - 1px),#fff7 33.3%,transparent 33.3%,transparent calc(66.6% - 1px),#fff7 calc(66.6% - 1px),#fff7 66.6%,transparent 66.6%)}
+#camZm{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#0007;color:#fff;border:0;border-radius:16px;padding:4px 12px;font-weight:700;font-size:15px}
+#camBox .cBot{flex:none;padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 22px);display:grid;gap:14px;justify-items:center}.cMode{color:#fbbf24;font-weight:700;font-size:17px}
+.cRow{display:flex;align-items:center;justify-content:space-around;width:100%;padding:0 24px}
+#camRev{display:none;position:absolute;inset:0;background:#000;flex-direction:column;z-index:2}#camRev .cRow{padding-top:18px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 26px)}
+#camMenu{position:absolute;top:calc(env(safe-area-inset-top,0px) + 70px);right:14px;z-index:3;background:#222e;border-radius:12px;padding:10px 14px;display:grid;gap:10px;font-size:14px;direction:rtl}#camMenu[hidden]{display:none}#camMenu label{display:flex;gap:8px;align-items:center}</style>
+<script>
+/* دوربین: رابط جدید، پیش‌نمایش پس از عکس (تأیید/دانلود)، و EXIF با مختصات محل عکس */
+(()=>{const $c=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
+const A=s=>{const b=new Uint8Array(s.length+1);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i)&127;return b},U16=n=>[n>>8&255,n&255],U32=n=>[n>>>24&255,n>>16&255,n>>8&255,n&255];
+const R=(...p)=>Uint8Array.from(p.flatMap(([n,d])=>[...U32(n),...U32(d)]));
+const dms=v=>{v=Math.abs(v);const d=Math.floor(v),m=Math.floor((v-d)*60);return R([d,1],[m,1],[Math.round(((v-d)*60-m)*60*10000),10000])};
+const cat=a=>{const o=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let p=0;a.forEach(x=>{o.set(x,p);p+=x.length});return o};
+function tiff(m){const dt=m.date instanceof Date&&!isNaN(m.date)?m.date:new Date(),ds=dt.getFullYear()+':'+pad(dt.getMonth()+1)+':'+pad(dt.getDate())+' '+pad(dt.getHours())+':'+pad(dt.getMinutes())+':'+pad(dt.getSeconds());
+ const E=(t,ty,n,b)=>({t,ty,n,b}),has=Number.isFinite(m.lat)&&Number.isFinite(m.lon);
+ const i0=[E(0x10F,2,0,A('GeoNegar')),E(0x110,2,0,A('WebGIS')),E(0x112,3,1,Uint8Array.from([0,1,0,0])),E(0x131,2,0,A('GeoNegar WebGIS')),E(0x132,2,0,A(ds)),E(0x8769,4,1,null)];
+ const ex=[E(0x9003,2,0,A(ds)),E(0x9004,2,0,A(ds))];let gp=[];
+ if(has){i0.push(E(0x8825,4,1,null));gp=[E(0,1,4,Uint8Array.from([2,3,0,0])),E(1,2,0,A(m.lat<0?'S':'N')),E(2,5,3,dms(m.lat)),E(3,2,0,A(m.lon<0?'W':'E')),E(4,5,3,dms(m.lon))];
+  if(Number.isFinite(m.alt))gp.push(E(5,1,1,Uint8Array.from([m.alt<0?1:0])),E(6,5,1,R([Math.round(Math.abs(m.alt)*100),100])));
+  gp.push(E(7,5,3,R([dt.getUTCHours(),1],[dt.getUTCMinutes(),1],[dt.getUTCSeconds(),1])),E(0x1D,2,0,A(dt.getUTCFullYear()+':'+pad(dt.getUTCMonth()+1)+':'+pad(dt.getUTCDate()))));
+  if(Number.isFinite(m.acc))gp.push(E(0x1F,5,1,R([Math.round(m.acc*100),100])))}
+ const sz=a=>2+12*a.length+4,o0=8,o1=o0+sz(i0),o2=o1+sz(ex);let pos=o2+(has?sz(gp):0);const start=pos,data=[];
+ i0.find(e=>e.t===0x8769).b=Uint8Array.from(U32(o1));if(has)i0.find(e=>e.t===0x8825).b=Uint8Array.from(U32(o2));
+ [i0,ex,gp].forEach(a=>a.forEach(e=>{if(e.b.length>4){e.off=pos;data.push(e.b);pos+=e.b.length;if(pos&1){data.push(new Uint8Array(1));pos++}}}));
+ const out=new Uint8Array(pos),dv=new DataView(out.buffer);out.set([0x4D,0x4D,0,42]);dv.setUint32(4,8);
+ const wr=(a,o)=>{dv.setUint16(o,a.length);a.forEach((e,i)=>{const p=o+2+12*i;dv.setUint16(p,e.t);dv.setUint16(p+2,e.ty);dv.setUint32(p+4,e.ty===2?e.b.length:e.n);if(e.b.length>4)dv.setUint32(p+8,e.off);else out.set(e.b,p+8)})};
+ wr(i0,o0);wr(ex,o1);if(has)wr(gp,o2);let q=start;data.forEach(d=>{out.set(d,q);q+=d.length});return out}
+function inject(b,m){if(b[0]!==255||b[1]!==216)return b;const t=tiff(m),body=cat([Uint8Array.from([69,120,105,102,0,0]),t]),seg=cat([Uint8Array.from([255,225,...U16(body.length+2)]),body]);
+ const parts=[b.subarray(0,2),seg];let i=2;
+ while(i+4<=b.length&&b[i]===255){const mk=b[i+1];if(mk===218)break;const L=b[i+2]<<8|b[i+3];if(mk===225&&b[i+4]===69&&b[i+5]===120&&b[i+6]===105&&b[i+7]===102){i+=2+L;continue}parts.push(b.subarray(i,i+2+L));i+=2+L}
+ parts.push(b.subarray(i));return cat(parts)}
+function readExif(b){try{if(b[0]!==255||b[1]!==216)return null;let i=2;while(i+4<=b.length&&b[i]===255){const mk=b[i+1];if(mk===218)break;const L=b[i+2]<<8|b[i+3];
+ if(mk===225&&b[i+4]===69&&b[i+5]===120){const t=i+10,le=b[t]===73,dv=new DataView(b.buffer,b.byteOffset+t,L-8),g16=o=>dv.getUint16(o,le),g32=o=>dv.getUint32(o,le);
+  const ifd=o=>{const n=g16(o),r={};for(let k=0;k<n;k++){const p=o+2+12*k;r[g16(p)]={n:g32(p+4),p:p+8}}return r};
+  const rat=(p,n)=>{const o=n*8>4?g32(p):p,a=[];for(let k=0;k<n;k++)a.push(g32(o+8*k+4)?g32(o+8*k)/g32(o+8*k+4):0);return a};
+  const str=e=>{const o=e.n>4?g32(e.p):e.p;let s='';for(let k=0;k<e.n-1;k++)s+=String.fromCharCode(dv.getUint8(o+k));return s};
+  const a=ifd(g32(4)),m={};if(a[0x8769]){const x=ifd(g32(a[0x8769].p));if(x[0x9003])m.dts=str(x[0x9003])}
+  if(a[0x8825]){const g=ifd(g32(a[0x8825].p));if(g[2]&&g[4]){const la=rat(g[2].p,3),lo=rat(g[4].p,3);let lat=la[0]+la[1]/60+la[2]/3600,lon=lo[0]+lo[1]/60+lo[2]/3600;if(g[1]&&str(g[1])==='S')lat=-lat;if(g[3]&&str(g[3])==='W')lon=-lon;m.lat=lat;m.lon=lon;if(g[6])m.alt=rat(g[6].p,1)[0]*(g[5]&&dv.getUint8(g[5].p)===1?-1:1)}}
+  return m}i+=2+L}}catch(e){}return null}
+const pDts=s=>{const m=s&&s.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)$/);return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]):null};
+const d2b=u=>Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt(0)),b2d=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return'data:image/jpeg;base64,'+btoa(s)};
+window.gnExif={inject,readExif};window.gnFM=f=>{const c=featC(f);return c?{lat:c[1],lon:c[0]}:null};
+/* عکس گالری: مختصات و تاریخ فایل اصلی در عکس کم‌حجم هم حفظ می‌شود */
+const pd=photoData;photoData=async function(file){const url=await pd.apply(this,arguments);try{const m=readExif(new Uint8Array(await file.arrayBuffer()));if(m&&(m.lat!=null||m.dts))return b2d(inject(d2b(url),{lat:m.lat,lon:m.lon,alt:m.alt,date:pDts(m.dts)}))}catch(e){}return url};
+/* ---------- دوربین ---------- */
+let cm=null,full=null,hi=false,torch=false,zi=0;const tr=()=>camStream&&camStream.getVideoTracks()[0],caps=()=>{const t=tr();return t&&t.getCapabilities?t.getCapabilities():{}};
+const fresh=()=>watchId!==null&&myFix&&Date.now()-myFix.t<30000;
+function wantFix(){cm=null;if(fresh())cm={lat:myFix.lat,lon:myFix.lon,acc:myFix.acc};else if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{cm={lat:p.coords.latitude,lon:p.coords.longitude,alt:p.coords.altitude,acc:p.coords.accuracy}},()=>{},{enableHighAccuracy:true,timeout:8000,maximumAge:20000})}
+const cs=camStart;camStart=async function(){await cs.apply(this,arguments);torch=false;zi=0;const c=caps();$c('camFl').classList.remove('on');$c('camFl').style.opacity=c.torch?1:.45;$c('camZm').textContent='1X'};
+const co=camOpen;camOpen=function(){$c('camRev').style.display='none';$c('camMenu').hidden=true;full=null;wantFix();return co.apply(this,arguments)};
+const cc=camClose;camClose=function(){$c('camRev').style.display='none';return cc.apply(this,arguments)};
+$c('camFl').onclick=async()=>{if(!caps().torch)return toast('فلش در این دوربین پشتیبانی نمی‌شود');torch=!torch;try{await tr().applyConstraints({advanced:[{torch}]});$c('camFl').classList.toggle('on',torch)}catch(e){torch=false;toast('فلش روشن نشد')}};
+$c('camZm').onclick=async()=>{const c=caps();if(!c.zoom)return toast('زوم در این دوربین پشتیبانی نمی‌شود');zi^=1;const z=zi?Math.min(2,c.zoom.max):1;try{await tr().applyConstraints({advanced:[{zoom:z}]});$c('camZm').textContent=Math.round(z)+'X'}catch(e){}};
+$c('camMn').onclick=()=>{$c('camMenu').hidden=!$c('camMenu').hidden};
+$c('camGr').onchange=e=>{$c('camGrid').style.display=e.target.checked?'block':'none'};$c('camHi').onchange=e=>{hi=e.target.checked};
+$c('camShot').onclick=()=>{const v=$c('camV');if(!v.videoWidth)return toast('دوربین هنوز آماده نیست');if(fresh())cm={lat:myFix.lat,lon:myFix.lon,acc:myFix.acc};
+ const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);full={c,meta:{...cm,date:new Date()}};
+ $c('camRImg').src=c.toDataURL('image/jpeg',.9);$c('camMenu').hidden=true;$c('camRev').style.display='flex';if(!cm)toast('موقعیت GPS هنوز دریافت نشده؛ مختصات در عکس درج نمی‌شود',4500)};
+$c('camRX').onclick=()=>{full=null;$c('camRev').style.display='none'};
+$c('camRDl').onclick=()=>{if(!full)return;const f=full;f.c.toBlob(async b=>{if(!b)return toast('ذخیره‌ی عکس ممکن نشد');saveBlob('photo-'+stampNow()+'.jpg',new Blob([inject(new Uint8Array(await b.arrayBuffer()),f.meta)],{type:'image/jpeg'}),['image/jpeg'],false)},'image/jpeg',.95)};
+$c('camROk').onclick=()=>{if(!full)return;const f=full,k=Math.min(1,(hi?1600:1024)/Math.max(f.c.width,f.c.height)),c=document.createElement('canvas');c.width=Math.round(f.c.width*k);c.height=Math.round(f.c.height*k);c.getContext('2d').drawImage(f.c,0,0,c.width,c.height);
+ const url=b2d(inject(d2b(c.toDataURL('image/jpeg',.72)),f.meta));full=null;camClose(url)};
+/* ---------- نمایشگر عکس: دانلود همراه با EXIF و مختصات ---------- */
+const ph=pvHide;pvHide=function(){window.gnPvMeta=null;return ph.apply(this,arguments)};
+$('pvDl').onclick=async()=>{const im=$('pvImg');if(!im.naturalWidth)return toast('عکس هنوز بارگذاری نشده است');
+ try{let by=new Uint8Array(await(await fetch(im.src)).arrayBuffer());if(!(by[0]===255&&by[1]===216)){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);by=d2b(c.toDataURL('image/jpeg',.95))}
+  const x=readExif(by)||{},fm=window.gnPvMeta||{};saveBlob(safeName(pv.cap||'photo')+'-'+stampNow()+'.jpg',new Blob([inject(by,{lat:x.lat!=null?x.lat:fm.lat,lon:x.lon!=null?x.lon:fm.lon,alt:x.alt,date:pDts(x.dts)})],{type:'image/jpeg'}),['image/jpeg'],false)}catch(e){toast('ذخیره‌ی عکس ممکن نشد')}}})();
+</script>
 </body>
 </html>
