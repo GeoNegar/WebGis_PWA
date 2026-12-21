@@ -3384,14 +3384,15 @@ function labPlace(items,maxN,cell){
   for(let gx=x0;gx<=x1;gx++)for(let gy=y0;gy<=y1;gy++){const k=gx+','+gy;(grid.get(k)||grid.set(k,[]).get(k)).push(it)}
   out.push(it)}
  return out}
+const _labAll=new Set();
 const LabelLayer=L.Layer.extend({
  initialize(L_){this.L_=L_;this._items=null},
  onAdd(map){
   if(!map.getPane('labelPane')){const p=map.createPane('labelPane');p.style.zIndex=450;p.style.pointerEvents='none'}
   const c=this._c=L.DomUtil.create('canvas','wg-labels');c.style.pointerEvents='none';c.style.position='absolute';
-  map.getPane('labelPane').appendChild(c);
+  map.getPane('labelPane').appendChild(c);_labAll.add(this);
   map.on('moveend zoomend resize',this._draw,this);map.on('zoomstart',this._hide,this);this._draw()},
- onRemove(map){map.off('moveend zoomend resize',this._draw,this);map.off('zoomstart',this._hide,this);L.DomUtil.remove(this._c);this._c=null},
+ onRemove(map){map.off('moveend zoomend resize',this._draw,this);map.off('zoomstart',this._hide,this);_labAll.delete(this);L.DomUtil.remove(this._c);this._c=null},
  invalidate(){this._items=null;this._draw()},
  _hide(){if(this._c)this._c.style.visibility='hidden'},
  _build(){
@@ -3411,21 +3412,24 @@ const LabelLayer=L.Layer.extend({
   const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,sz.x,sz.y);
   if(!lab.on||m.getZoom()<lab.minZoom)return;
   if(!this._items)this._items=this._build();
+  /* نقشه‌ی چرخیده: متن لیبل خلاف چرخش نقشه چرخانده می‌شود تا روی صفحه همیشه راست و خوانا بماند؛ جای‌گذاری بدون هم‌پوشانی در چارچوب صفحه انجام می‌شود */
+  const RR=(window.gnRot&&gnRot.get().R)||0,rr=RR*Math.PI/180,cr=Math.cos(rr),sr=Math.sin(rr),hx=sz.x/2,hy=sz.y/2;
   const b=m.getBounds().pad(0.05),fs=lab.size,font=(lab.bold?'bold ':'')+fs+'px "'+lab.font+'",sans-serif';
   ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   const dy=fs/2+(L_.icon==='circle'?10:(ICONS[L_.icon]&&ICONS[L_.icon][2]?6:16)),vis=[];
   for(const it of this._items){
    if(!b.contains([it.lat,it.lng]))continue;
    if(symHidden(L_,it.f))continue;
-   const p=m.latLngToContainerPoint([it.lat,it.lng]);
-   vis.push({x:p.x,y:p.y+(it.pt?dy:0),w:ctx.measureText(it.t).width+6,h:fs+4,it})}
+   const p=m.latLngToContainerPoint([it.lat,it.lng]),ox=p.x,oy=p.y+(it.pt?dy:0),qx=ox-hx,qy=oy-hy;
+   vis.push({x:RR?hx+qx*cr-qy*sr:ox,y:RR?hy+qx*sr+qy*cr:oy,ox,oy,w:ctx.measureText(it.t).width+6,h:fs+4,it})}
   const placed=labPlace(vis,1200);
   for(const v of placed){
    const it=v.it;
-   ctx.save();ctx.translate(v.x,v.y);
+   ctx.save();ctx.translate(v.ox,v.oy);if(RR)ctx.rotate(-rr);
    if(lab.halo!=='none'){ctx.lineWidth=Math.max(3,fs/4);ctx.strokeStyle=lab.halo;ctx.strokeText(it.t,0,0)}
    ctx.fillStyle=lab.color==='auto'?(symColor(L_,it.f)||L_.color):lab.color;ctx.fillText(it.t,0,0);ctx.restore()}}
 });
+let _labT=0;window.gnLabRefresh=function(){if(_labT)return;_labT=setTimeout(()=>{_labT=0;try{_labAll.forEach(x=>{if(x._map&&x._c)x._draw()})}catch(e){}},90)};
 function labApply(L_){
  const on=!!(L_.lab&&L_.lab.on);
  if(!on){if(L_.labL&&map.hasLayer(L_.labL))map.removeLayer(L_.labL);saveL(L_);return}
@@ -9898,45 +9902,57 @@ const sn=document.getElementById('eSnap');if(sn){sn.checked=true;sn.addEventList
 </style>
 <script>
 /* واقعیت افزوده: نوار روی سطح جاده، کارت‌های شناور نزدیک زمین، آیکون شیر، تثبیت جهت و تنظیم خودکار */
-(()=>{const D=Math.PI/180,FOV=66,HW=1,CARD=8,RS=[1,2,3,5,10,15,20,30,50,75,100,150,200,300,400,500,750,1000],g=id=>document.getElementById(id);let S=null;
+(()=>{const D=Math.PI/180,FOV=66,HW=1,CARD=8,g=id=>document.getElementById(id);let S=null;
 const nrm=x=>((x%360)+540)%360-180;
 const C=L.Control.extend({options:{position:'topright'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar loc-ctl'),a=L.DomUtil.create('a','',d);a.id='bAR';a.href='#';a.title='واقعیت افزوده';a.setAttribute('role','button');a.setAttribute('aria-label','واقعیت افزوده');
  a.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 4.5v10l-8 4.5-8-4.5V7z"/><path d="M4 7l8 4.5L20 7M12 11.5v10"/></svg>';
  L.DomEvent.disableClickPropagation(d);L.DomEvent.on(a,'click',e=>{L.DomEvent.stop(e);start()});return d}});
 const ctl=new C().addTo(map),bm=g('bM')&&g('bM').closest('.leaflet-control');if(bm)bm.after(ctl.getContainer());
 const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+function setSt(t,q,stale,tt){const x=g('arStT'),d=g('arDot');if(!x)return;x.textContent=t;d.className=q+(stale?' stale':'');g('arSt').title=tt||''}
+function sums(){if(!S)return;const s=(id,t)=>{const e=g(id);if(e)e.textContent=t};s('arSumFix','جهت '+fa(Math.round(S.off))+'° · خودکار '+(S.auto?'روشن':'خاموش')+((S.po[0]||S.po[1])?' · موقعیت اصلاح‌شده':''));s('arSumRad',(S.rmode==='auto'?'خودکار · ':'')+fa(S.radius)+' م');s('arSumCam',fa(S.groundHeight.toFixed(1)).replace('.','٫')+' متر');s('arSumAdv','حداکثر اصلاح '+fa(S.mx)+' م')}
+function openSec(id){document.querySelectorAll('#arSettingsPanel details').forEach(o=>{o.open=o.id===id})}
 async function start(){if(S)return;
  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')toast('اجازه‌ی حسگر جهت داده نشد؛ قطب‌نما کار نمی‌کند',5000)}catch(e){}
  const ov=document.createElement('div');ov.id='gnAR';
- ov.innerHTML='<video playsinline muted autoplay></video><canvas></canvas><div id="arCross" hidden></div><div class="arTop"><button type="button" class="arB" id="arX" aria-label="بستن"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="arSt" class="arChip">در انتظار GPS…</div></div><div id="arNear" class="arChip" hidden></div><div id="arToast" hidden></div><div id="arCard" hidden></div>'+
- '<button type="button" class="arB" id="arSettingsBtn" style="position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:5" aria-label="تنظیمات AR">⚙</button><div id="arQuality" class="arChip" style="position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);right:12px;z-index:5">کیفیت: در حال بررسی</div><div class="arBot arCollapsed" id="arSettingsPanel"><div class="arRow"><label>پروفایل کاری</label><select id="arProfile" style="max-width:60%;padding:7px;border-radius:8px"><option value="field">برداشت میدانی</option><option value="utility" selected>مشاهده تأسیسات</option><option value="inspection">بازرسی عوارض</option><option value="custom">پروفایل اختصاصی</option></select></div><div id="arCalBar" hidden><span>دوربین را روی محل واقعی عارضه‌ی زردرنگ بگیرید (یا کارت دیگری را لمس کنید) و «تثبیت» را بزنید</span><div class="arRow"><button type="button" class="arPill ok" id="arCalOk">تثبیت</button><button type="button" class="arPill" id="arCalNo">انصراف</button></div></div>'+
- '<div class="arRow"><label>شعاع نمایش: <b id="arRv"></b> متر</label><input type="range" id="arR" min="0" max="17" step="1"></div><div class="arRow"><label>ارتفاع دوربین از زمین: <b id="arHv">۱٫۵</b> متر</label><input type="range" id="arH" min="0.8" max="2.2" step="0.1" value="1.5"></div><div class="arRow"><label>حداکثر اصلاح موقعیت: <b id="arMv"></b> متر</label><input type="range" id="arMx" min="1" max="50" step="1" value="5"></div>'+
- '<div class="arRow"><button type="button" class="arPill" id="arCal">🎯 تثبیت جهت</button><button type="button" class="arPill" id="arPos">📍 روی خط ایستاده‌ام</button></div><div class="arRow"><label class="arPill"><input type="checkbox" id="arAuto" checked> خودکار</label><span class="arOff"><button type="button" id="arM">−</button><b id="arOf" dir="ltr"></b><button type="button" id="arP">+</button></span></div><div class="arHint">گوشی را عمودی نگه دارید. اگر عوارض جابه‌جا بودند، «تثبیت جهت» را روی یک عارضه یا نقطه‌ی خط بزنید. اگر روی خط ایستاده‌اید «روی خط ایستاده‌ام» را بزنید؛ در حال راه رفتن هم جهت خودکار اصلاح می‌شود.</div></div>';
+ ov.innerHTML=`<video playsinline muted autoplay></video><canvas></canvas><div id="arCross" hidden></div>
+<div class="arTop"><button type="button" class="arB" id="arX" aria-label="بستن"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" id="arSt" aria-label="وضعیت و تثبیت"><i id="arDot" class="qBad"></i><span id="arStT">در انتظار GPS…</span></button><button type="button" class="arB" id="arSettingsBtn" aria-label="تنظیمات AR">⚙</button></div>
+<div id="arStrip" role="img" aria-label="جهت‌نمای عوارض"></div><div id="arNear" class="arChip" hidden></div><div id="arToast" hidden></div><div id="arCard" hidden></div>
+<div id="arCalBar" hidden><div class="arCalT"><span class="ic">🎯</span><div><b>هم‌جهت‌سازی با عارضه</b><small>مرکز تصویر را روی محل واقعی عارضه‌ی زردرنگ بگیرید؛ برای انتخاب دیگری، کارت آن را لمس کنید.</small></div></div><div class="arRow"><button type="button" class="arPill ok" id="arCalOk">✓ تثبیت</button><button type="button" class="arPill" id="arCalNo">انصراف</button></div></div>
+<div class="arBot arCollapsed" id="arSettingsPanel"><div class="arSh"><b>تنظیمات AR</b><button type="button" class="arB2" id="arSetX" aria-label="بستن">✕</button></div>
+<details open id="arSecFix"><summary><span class="ic">🎯</span><span class="tt">تثبیت جهت و موقعیت<small id="arSumFix"></small></span><span class="chev">▾</span></summary><div class="arBody">
+<div class="arAct"><button type="button" id="arCal" class="arCard2"><span class="ic">🎯</span><b>هم‌جهت‌سازی</b><small>جهت را با یک عارضه‌ی دیده‌شده تنظیم کنید</small></button><button type="button" id="arPos" class="arCard2"><span class="ic">📍</span><b>روی خط ایستاده‌ام</b><small>موقعیت شما روی نزدیک‌ترین خط اصلاح می‌شود</small></button></div>
+<label class="arSw"><span>اصلاح خودکار جهت هنگام راه رفتن</span><input type="checkbox" id="arAuto" checked><i></i></label>
+<div class="arRow"><span>تنظیم دستی جهت</span><span class="arOff"><button type="button" id="arM" aria-label="کاهش">−</button><b id="arOf" dir="ltr"></b><button type="button" id="arP" aria-label="افزایش">+</button></span></div></div></details>
+<details id="arSecRad"><summary><span class="ic">📏</span><span class="tt">شعاع نمایش<small id="arSumRad"></small></span><span class="chev">▾</span></summary><div class="arBody"><div class="arSeg" id="arSeg"><button type="button" data-r="auto">خودکار</button><button type="button" data-r="50">۵۰</button><button type="button" data-r="150">۱۵۰</button><button type="button" data-r="300">۳۰۰</button><button type="button" data-r="500">۵۰۰</button></div><div class="arHint">شعاع فعال: <b id="arRv"></b>. در حالت خودکار، شعاع بر اساس تراکم عوارض انتخاب می‌شود.</div></div></details>
+<details id="arSecCam"><summary><span class="ic">🎥</span><span class="tt">دوربین<small id="arSumCam"></small></span><span class="chev">▾</span></summary><div class="arBody"><div class="arRow"><label>ارتفاع گوشی از زمین: <b id="arHv">۱٫۵</b> متر</label></div><input type="range" id="arH" min="0.8" max="2.2" step="0.1" value="1.5"></div></details>
+<details id="arSecAdv"><summary><span class="ic">🛠</span><span class="tt">پیشرفته<small id="arSumAdv"></small></span><span class="chev">▾</span></summary><div class="arBody"><div class="arRow"><label>حداکثر اصلاح موقعیت: <b id="arMv"></b> متر</label></div><input type="range" id="arMx" min="1" max="50" step="1" value="5"></div></details></div>`;
  document.body.appendChild(ov);
  const cv=ov.querySelector('canvas'),cx=cv.getContext('2d'),vid=ov.querySelector('video');let ls=null;try{ls=JSON.parse(localStorage.getItem('gnAR')||'{}')}catch(e){}
- S={mx:5,mxUser:false,groundHeight:Math.max(.8,Math.min(2.2,Number(ls&&ls.h)||1.5)),po:[0,0],nodes:[],ov,cv,cx,vid,radius:ls&&ls.r||300,off:ls&&ls.o||0,profile:ls&&ls.profile||'utility',auto:!(ls&&ls.au===0),fix:null,built:null,pts:[],segs:[],hits:[],sm:null,abs:false,raf:0,W:0,Hc:0,stream:null,wid:null,lock:null,nearT:0,cal:false,target:null,prev:null,autoAt:0,placed:[]};
- const sv=()=>{try{localStorage.setItem('gnAR',JSON.stringify({r:S.radius,o:Math.round(S.off*10)/10,au:S.auto?1:0,h:Math.round(S.groundHeight*10)/10,profile:S.profile||'utility'}))}catch(e){}};S.sv=sv;
- const ofl=()=>{g('arOf').textContent=Math.round(S.off)+'°'};S.ofl=ofl;
- g('arR').value=Math.max(0,RS.findIndex(v=>v>=S.radius));S.radius=RS[+g('arR').value];g('arRv').textContent=S.radius;g('arH').value=S.groundHeight;g('arHv').textContent=S.groundHeight.toFixed(1).replace('.', '٫');g('arMv').textContent=S.mx;g('arMx').value=S.mx;ofl();g('arAuto').checked=S.auto;
- g('arR').oninput=e=>{S.radius=RS[+e.target.value];g('arRv').textContent=S.radius;S.built=null;sv()};g('arH').oninput=e=>{S.groundHeight=Math.max(.8,Math.min(2.2,Number(e.target.value)||1.5));g('arHv').textContent=S.groundHeight.toFixed(1).replace('.', '٫');sv()};g('arMx').oninput=e=>{S.mx=+e.target.value;S.mxUser=true;g('arMv').textContent=S.mx};
+ S={mx:5,mxUser:false,groundHeight:Math.max(.8,Math.min(2.2,Number(ls&&ls.h)||1.5)),po:[0,0],nodes:[],ov,cv,cx,vid,radius:150,rmode:(ls&&(ls.rm==='auto'||[50,150,300,500].includes(ls.rm)))?ls.rm:'auto',rAuto:150,stale:false,off:ls&&ls.o||0,auto:!(ls&&ls.au===0),fix:null,built:null,pts:[],segs:[],hits:[],sm:null,abs:false,raf:0,W:0,Hc:0,stream:null,wid:null,lock:null,nearT:0,cal:false,target:null,prev:null,autoAt:0,placed:[]};
+ if(typeof myFix!=='undefined'&&myFix&&Date.now()-myFix.t<300000){S.fix={lat:myFix.lat,lon:myFix.lon,acc:myFix.acc||20};S.stale=true}
+ const sv=()=>{try{localStorage.setItem('gnAR',JSON.stringify({r:S.radius,o:Math.round(S.off*10)/10,au:S.auto?1:0,h:Math.round(S.groundHeight*10)/10,rm:S.rmode}))}catch(e){}};S.sv=sv;
+ const ofl=()=>{g('arOf').textContent=Math.round(S.off)+'°';sums()};S.ofl=ofl;
+ segUi();g('arH').value=S.groundHeight;g('arHv').textContent=S.groundHeight.toFixed(1).replace('.', '٫');g('arMv').textContent=S.mx;g('arMx').value=S.mx;ofl();g('arAuto').checked=S.auto;
+ g('arH').oninput=e=>{S.groundHeight=Math.max(.8,Math.min(2.2,Number(e.target.value)||1.5));g('arHv').textContent=S.groundHeight.toFixed(1).replace('.', '٫');sv()};g('arMx').oninput=e=>{S.mx=+e.target.value;S.mxUser=true;g('arMv').textContent=S.mx};
  g('arM').onclick=()=>{S.off=Math.max(-180,S.off-1);ofl();sv()};g('arP').onclick=()=>{S.off=Math.min(180,S.off+1);ofl();sv()};g('arAuto').onchange=e=>{S.auto=e.target.checked;S.prev=null;sv()};
- g('arProfile').value=S.profile;g('arSettingsBtn').onclick=()=>g('arSettingsPanel').classList.toggle('arCollapsed');
- const presets={field:{r:100,mx:5},utility:{r:300,mx:10},inspection:{r:50,mx:3}};
- g('arProfile').onchange=e=>{let v=e.target.value;if(v==='custom'){const q=prompt('نام پروفایل اختصاصی را وارد کنید:','پروفایل من');if(!q){e.target.value=S.profile;return}S.profile='custom';S.customName=q.slice(0,40);say('پروفایل اختصاصی ایجاد شد: '+S.customName)}else{S.profile=v;const p=presets[v];if(p){S.radius=p.r;S.mx=p.mx;g('arR').value=RS.indexOf(p.r);g('arRv').textContent=p.r;g('arMx').value=p.mx;g('arMv').textContent=p.mx;S.mxUser=true;S.built=null}}sv()};
+ const pn=g('arSettingsPanel'),panel=o=>{pn.classList.toggle('arCollapsed',!o)};S.panel=panel;g('arSettingsBtn').onclick=()=>panel(pn.classList.contains('arCollapsed'));g('arSetX').onclick=()=>panel(false);g('arSt').onclick=()=>{panel(true);openSec('arSecFix')};const secs=[...pn.querySelectorAll('details')];secs.forEach(d=>d.addEventListener('toggle',()=>{if(d.open)secs.forEach(o=>{if(o!==d)o.open=false})}));pn.addEventListener('input',sums);pn.addEventListener('change',sums);g('arStrip').onclick=()=>{S.nearUntil=Date.now()+6000;S.nearT=0};
+ g('arSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.rmode=b.dataset.r==='auto'?'auto':+b.dataset.r;if(S.rmode!=='auto')S.radius=S.rmode;S.built=null;segUi();sv()};
 
  g('arPos').onclick=standOn;g('arCal').onclick=()=>calOn(!S.cal);g('arCalNo').onclick=()=>calOn(false);g('arCalOk').onclick=calApply;
  g('arX').onclick=stop;cv.addEventListener('pointerup',tap);
  S.rs=()=>{const dpr=window.devicePixelRatio||1;S.W=cv.clientWidth;S.Hc=cv.clientHeight;cv.width=S.W*dpr;cv.height=S.Hc*dpr;cx.setTransform(dpr,0,0,dpr,0,0)};S.rs();window.addEventListener('resize',S.rs);
  S.ori=e=>onOri(e);window.addEventListener('deviceorientationabsolute',S.ori,true);window.addEventListener('deviceorientation',S.ori,true);
- try{S.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});vid.srcObject=S.stream;vid.play().catch(()=>{})}catch(e){toast('دسترسی به دوربین ممکن نشد؛ فقط راهنمای جهت نمایش داده می‌شود',5000)}
  if(navigator.geolocation)S.wid=navigator.geolocation.watchPosition(onPos,e=>{if(e.code===1){toast('اجازه‌ی موقعیت داده نشد');stop()}else g('arSt').textContent='GPS در دسترس نیست'},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
- try{if(navigator.wakeLock)S.lock=await navigator.wakeLock.request('screen')}catch(e){}
- S.raf=requestAnimationFrame(frame)}
+ S.raf=requestAnimationFrame(frame);
+ try{const st0=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});if(!S){st0.getTracks().forEach(t=>t.stop());return}S.stream=st0;vid.srcObject=st0;vid.play().catch(()=>{})}catch(e){toast('دسترسی به دوربین ممکن نشد؛ فقط راهنمای جهت نمایش داده می‌شود',5000)}
+ try{if(navigator.wakeLock)S.lock=await navigator.wakeLock.request('screen')}catch(e){}}
 function say(t){const e=g('arToast');if(!e)return;e.textContent=t;e.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>{e.hidden=true},3800)}
 function stop(){if(!S)return;cancelAnimationFrame(S.raf);window.removeEventListener('deviceorientationabsolute',S.ori,true);window.removeEventListener('deviceorientation',S.ori,true);window.removeEventListener('resize',S.rs);
  if(S.stream)S.stream.getTracks().forEach(t=>t.stop());if(S.wid!=null)navigator.geolocation.clearWatch(S.wid);try{S.lock&&S.lock.release()}catch(e){}S.ov.remove();S=null}
 /* موقعیت: هموارسازی + اصلاح خودکار جهت با مسیر حرکت */
-function onPos(p){if(!S)return;const n={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy},o=S.fix;
+function onPos(p){if(!S)return;S.stale=false;const n={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy},o=S.fix;
  if(o&&Math.hypot((n.lat-o.lat)*110574,(n.lon-o.lon)*Math.cos(n.lat*D)*111320)<25){n.lat=o.lat+.4*(n.lat-o.lat);n.lon=o.lon+.4*(n.lon-o.lon)}S.fix=n;autoCal(p.coords.speed)}
 function autoCal(sp){const f=S.fix;if(!S.auto||!S.sm||f.acc>25)return;if(!S.prev){S.prev={lat:f.lat,lon:f.lon,t:Date.now()};return}
  const dN=(f.lat-S.prev.lat)*110574,dE=(f.lon-S.prev.lon)*Math.cos(f.lat*D)*111320,d=Math.hypot(dE,dN);if(d<8)return;const dt=(Date.now()-S.prev.t)/1000;S.prev={lat:f.lat,lon:f.lon,t:Date.now()};
@@ -9952,14 +9968,32 @@ function cam(m,x,y,z){let dx=m[0]*x+m[3]*y+m[6]*z,dy=m[1]*x+m[4]*y+m[7]*z;const 
  if(an===90){const t=dx;dx=dy;dy=-t}else if(an===180){dx=-dx;dy=-dy}else if(an===270){const t=dx;dx=-dy;dy=t}return[dx,dy,-dz]}
 const foc=()=>(S.W<S.Hc?S.Hc:S.W)/2/Math.tan(FOV*D/2),scr=(c,f)=>[S.W/2+f*c[0]/c[2],S.Hc/2-f*c[1]/c[2]];
 function segD(a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?-(a[0]*dx+a[1]*dy)/l:0;t=Math.max(0,Math.min(1,t));const x=a[0]+t*dx,y=a[1]+t*dy;return{d:Math.hypot(x,y),x,y}}
-function build(){const f=S.fix,k=Math.cos(f.lat*D)*111320,R=S.radius,nm=new Map(),pts=[],segs=[],loc=c=>[(c[0]-f.lon)*k-S.po[0],(c[1]-f.lat)*110574-S.po[1]];
- const line=(cs,F,l,poly)=>{if(!poly)cs.forEach((c,i)=>{const p=loc(c),key=Math.round(p[0]*5)+','+Math.round(p[1]*5);let o=nm.get(key);if(!o){o={x:p[0],y:p[1],fs:new Set(),e:0,l};nm.set(key,o)}o.fs.add(F);if(i===0||i===cs.length-1)o.e++});for(let i=0;i<cs.length-1;i++){const A=loc(cs[i]),B=loc(cs[i+1]),n=Math.min(40,Math.max(1,Math.ceil(Math.hypot(B[0]-A[0],B[1]-A[1])/12)));for(let j=0;j<n;j++){const a=[A[0]+(B[0]-A[0])*j/n,A[1]+(B[1]-A[1])*j/n],b=[A[0]+(B[0]-A[0])*(j+1)/n,A[1]+(B[1]-A[1])*(j+1)/n],r=segD(a,b);if(r.d<=R)segs.push({a,b,d:r.d,x:r.x,y:r.y,f:F,l,poly})}}};
- const pt=(c,F,l)=>{const p=loc(c),d=Math.hypot(p[0],p[1]);if(d<=R)pts.push({x:p[0],y:p[1],d,f:F,l})};
- const add=(G,F,l)=>{if(!G)return;const c=G.coordinates;switch(G.type){case'Point':pt(c,F,l);break;case'MultiPoint':c.forEach(p=>pt(p,F,l));break;case'LineString':line(c,F,l,false);break;case'MultiLineString':c.forEach(r=>line(r,F,l,false));break;
-  case'Polygon':c.forEach(r=>line(r,F,l,true));break;case'MultiPolygon':c.forEach(P=>P.forEach(r=>line(r,F,l,true)));break;case'GeometryCollection':G.geometries.forEach(x=>add(x,F,l))}};
- layers.forEach(l=>{if(l.virt||!l.lyr||!map.hasLayer(l.lyr))return;(l.geo.features||[]).forEach(F=>add(F.geometry,F,l))});
- pts.sort((a,b)=>a.d-b.d);segs.sort((a,b)=>a.d-b.d);S.nodes=[...nm.values()].filter(o=>(o.fs.size>1||o.e)&&Math.hypot(o.x,o.y)<=R).sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y)).slice(0,80);S.pts=pts.slice(0,200);S.segs=segs.slice(0,5000);S.built={lat:f.lat,lon:f.lon,r:R,t:Date.now()}}
-const PAL=['#22d3ee','#4ade80','#fb923c','#a78bfa','#f87171','#38bdf8'],colOf=l=>PAL[Math.max(0,layers.indexOf(l))%PAL.length];
+/*AR-CORE-BEGIN*/
+function arSmartRadius(dists,prev){const cnt=r=>{let n=0;for(const d of dists){if(d<=r)n++;else break}return n},c=cnt(150);let lo=5,hi=60;
+ if(prev===50){hi=45}else if(prev===300||prev===500){lo=7}else if(prev===150){lo=4;hi=70}
+ if(c>hi)return 50;if(c<lo)return cnt(300)>=lo?300:500;return 150}
+function arBoxDist(bb,lon,lat,k){const dx=Math.max(0,bb[0]-lon,lon-bb[2])*k,dy=Math.max(0,bb[1]-lat,lat-bb[3])*110574;return Math.hypot(dx,dy)}
+const aix=new WeakMap();
+function arIdx(l){const fs=(l.geo&&l.geo.features)||[],o=aix.get(l);if(o&&o.g===l.geo&&o.n===fs.length&&Date.now()-o.t<30000)return o.a;
+ const a=[];for(const F of fs){const G=F&&F.geometry;if(!G)continue;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const w=c=>{if(typeof c[0]==='number'){if(c[0]<x0)x0=c[0];if(c[0]>x1)x1=c[0];if(c[1]<y0)y0=c[1];if(c[1]>y1)y1=c[1]}else for(const q of c)w(q)};
+  try{if(G.type==='GeometryCollection')G.geometries.forEach(q=>q&&q.coordinates&&w(q.coordinates));else w(G.coordinates)}catch(e){continue}
+  if(x0<=x1)a.push({F,G,bb:[x0,y0,x1,y1]})}
+ aix.set(l,{g:l.geo,n:fs.length,t:Date.now(),a});return a}
+function arGeoMin(G,loc){let m=1e9;const pt=c=>{const p=loc(c);m=Math.min(m,Math.hypot(p[0],p[1]))},ln=cs=>{if(cs.length===1)return pt(cs[0]);for(let i=0;i<cs.length-1;i++)m=Math.min(m,segD(loc(cs[i]),loc(cs[i+1])).d)};
+ const go=G=>{if(!G)return;const c=G.coordinates;switch(G.type){case'Point':pt(c);break;case'MultiPoint':c.forEach(pt);break;case'LineString':ln(c);break;case'MultiLineString':c.forEach(ln);break;case'Polygon':c.forEach(ln);break;case'MultiPolygon':c.forEach(P=>P.forEach(ln));break;case'GeometryCollection':G.geometries.forEach(go)}};go(G);return m}
+/*AR-CORE-END*/
+function segUi(){if(!S)return;g('arSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(S.rmode)===b.dataset.r));g('arRv').textContent=S.radius+' متر'+(S.rmode==='auto'?' (خودکار)':'');sums()}
+function build(){const f=S.fix,k=Math.cos(f.lat*D)*111320,nm=new Map(),pts=[],segs=[],loc=c=>[(c[0]-f.lon)*k-S.po[0],(c[1]-f.lat)*110574-S.po[1]],RMAX=500,cand=[];
+ const lon0=f.lon+S.po[0]/k,lat0=f.lat+S.po[1]/110574;
+ layers.forEach(l=>{if(l.virt||!l.lyr||!map.hasLayer(l.lyr))return;arIdx(l).forEach(e=>{if(arBoxDist(e.bb,lon0,lat0,k)>RMAX)return;if(symHidden(l,e.F))return;const d=arGeoMin(e.G,loc);if(d<=RMAX)cand.push({F:e.F,G:e.G,l,d})})});
+ cand.sort((a,b)=>a.d-b.d);let R;if(S.rmode==='auto'){R=arSmartRadius(cand.map(c=>c.d),S.rAuto);S.rAuto=R}else R=S.rmode;S.radius=R;
+ const line=(cs,F,l,poly,col)=>{if(!poly)cs.forEach((c,i)=>{const p=loc(c),key=Math.round(p[0]*5)+','+Math.round(p[1]*5);let o=nm.get(key);if(!o){o={x:p[0],y:p[1],fs:new Set(),e:0,l,col};nm.set(key,o)}o.fs.add(F);if(i===0||i===cs.length-1)o.e++});for(let i=0;i<cs.length-1;i++){const A=loc(cs[i]),B=loc(cs[i+1]),n=Math.min(40,Math.max(1,Math.ceil(Math.hypot(B[0]-A[0],B[1]-A[1])/12)));for(let j=0;j<n;j++){const a=[A[0]+(B[0]-A[0])*j/n,A[1]+(B[1]-A[1])*j/n],b=[A[0]+(B[0]-A[0])*(j+1)/n,A[1]+(B[1]-A[1])*(j+1)/n],r=segD(a,b);if(r.d<=R)segs.push({a,b,d:r.d,x:r.x,y:r.y,f:F,l,poly,col})}}};
+ const pt=(c,F,l,col)=>{const p=loc(c),d=Math.hypot(p[0],p[1]);if(d<=R)pts.push({x:p[0],y:p[1],d,f:F,l,col})};
+ const add=(G,F,l,col)=>{if(!G)return;const c=G.coordinates;switch(G.type){case'Point':pt(c,F,l,col);break;case'MultiPoint':c.forEach(p=>pt(p,F,l,col));break;case'LineString':line(c,F,l,false,col);break;case'MultiLineString':c.forEach(r=>line(r,F,l,false,col));break;
+  case'Polygon':c.forEach(r=>line(r,F,l,true,col));break;case'MultiPolygon':c.forEach(P=>P.forEach(r=>line(r,F,l,true,col)));break;case'GeometryCollection':G.geometries.forEach(x=>add(x,F,l,col))}};
+ cand.forEach(c=>{if(c.d<=R)add(c.G,c.F,c.l,symColor(c.l,c.F)||c.l.color)});
+ pts.sort((a,b)=>a.d-b.d);segs.sort((a,b)=>a.d-b.d);{const tg=[];pts.slice(0,60).forEach(p=>tg.push({x:p.x,y:p.y,d:p.d,col:p.col||colOf(p.l),k:'p',f:p.f,l:p.l}));const seen=new Set();for(const s of segs){if(seen.has(s.f))continue;seen.add(s.f);tg.push({x:s.x,y:s.y,d:s.d,col:s.col||colOf(s.l),k:s.poly?'g':'l',f:s.f,l:s.l});if(seen.size>=30)break}tg.sort((a,b)=>a.d-b.d);S.tg=tg}S.nodes=[...nm.values()].filter(o=>(o.fs.size>1||o.e)&&Math.hypot(o.x,o.y)<=R).sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y)).slice(0,80);S.pts=pts.slice(0,400);S.segs=segs.slice(0,5000);S.nFeat=cand.filter(c=>c.d<=R).length;S.built={lat:f.lat,lon:f.lon,r:R,t:Date.now()};segUi()}
+const PAL=['#22d3ee','#4ade80','#fb923c','#a78bfa','#f87171','#38bdf8'],colOf=l=>l.color||PAL[Math.max(0,layers.indexOf(l))%PAL.length];
 const VK=/^(value|valve)[\s_\-]*id$/i,vcache=new WeakMap();
 function valveKey(l){if(vcache.has(l))return vcache.get(l);let k=null;const F=l.geo.features||[];for(let i=0;i<Math.min(F.length,40)&&!k;i++){const p=F[i].properties||{};k=Object.keys(p).find(x=>VK.test(x))||null}if(!k&&/valve|شیر/i.test(l.name))k='';vcache.set(l,k);return k}
 const nameOf=(F,l)=>String((F.properties&&(F.properties['نام']||F.properties['name']||F.properties['Name']))||(valveKey(l)!=null?'شیر':l.name));
@@ -9969,34 +10003,35 @@ function glyph(cx,v,x,y,s){cx.save();cx.translate(x,y);cx.scale(s,s);cx.strokeSt
  if(v){cx.beginPath();cx.moveTo(-9,-5);cx.lineTo(9,7);cx.lineTo(9,-5);cx.lineTo(-9,7);cx.closePath();cx.fill();cx.beginPath();cx.moveTo(0,1);cx.lineTo(0,-9);cx.moveTo(-6,-9);cx.lineTo(6,-9);cx.stroke()}
  else{cx.beginPath();cx.arc(0,-3,7,Math.PI*.85,Math.PI*.15);cx.lineTo(0,10);cx.closePath();cx.fill();cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.arc(0,-3,2.6,0,7);cx.fill()}cx.restore()}
 function dist(d){return d<1000?Math.round(d)+' متر':(d/1000).toFixed(1)+' کیلومتر'}
-function frame(){if(!S)return;S.raf=requestAnimationFrame(frame);const cx=S.cx;cx.clearRect(0,0,S.W,S.Hc);S.hits=[];const f=S.fix,m=rot(),st=g('arSt'),qi=g('arQuality');
- if(qi){let q='qBad',t='کیفیت: ضعیف';if(f&&m&&f.acc<=15){q='qGood';t='کیفیت: مناسب'}else if(f&&m&&f.acc<=35){q='qMid';t='کیفیت: متوسط'}else if(f&&m){q='qMid';t='کیفیت: متوسط'}qi.className='arChip '+q;qi.textContent=t}
- if(!f){st.textContent='در انتظار GPS…';return}
+function frame(){if(!S)return;S.raf=requestAnimationFrame(frame);const cx=S.cx;cx.clearRect(0,0,S.W,S.Hc);S.hits=[];const f=S.fix,m=rot(),st=g('arSt');
+ const qq=(f&&m&&f.acc<=15)?'qGood':(f&&m&&f.acc<=35)?'qMid':'qBad';
+ if(!f){setSt('در انتظار GPS…','qBad',true);return}
  if(!S.built||S.built.r!==S.radius||Math.hypot((f.lon-S.built.lon)*Math.cos(f.lat*D)*111320,(f.lat-S.built.lat)*110574)>5||Date.now()-S.built.t>8000)build();
- if(!m){st.textContent='GPS ±'+Math.round(f.acc)+' m — قطب‌نما فعال نیست';return}
+ if(!m){setSt('±'+fa(Math.round(f.acc))+' م · قطب‌نما فعال نیست','qBad',false);return}
  const fl=foc(),hd=(Math.atan2(-m[2],-m[5])/D+360)%360,gh=S.groundHeight||1.5;
- st.textContent='GPS ±'+Math.round(f.acc)+' m   جهت '+Math.round(hd)+'°'+(f.acc>30?'  ⚠ دقت کم':'')+(Date.now()-S.autoAt<4000?'  ✓ اصلاح خودکار':'');st.style.background=f.acc>30?'#b45309cc':'';
+ setSt((S.stale?'آخرین موقعیت · ':'')+'±'+fa(Math.round(f.acc))+' م · شعاع '+fa(S.radius)+(S.rmode==='auto'?' خودکار':'')+' · '+fa(Math.round(hd))+'°'+(Date.now()-S.autoAt<4000?' ✓':''),qq,S.stale,'دقت GPS ±'+Math.round(f.acc)+' متر'+(f.acc>30?' (کم)':'')+(S.stale?' — در انتظار موقعیت تازه':'')+' — لمس: تثبیت');
  cx.lineCap='round';cx.lineJoin='round';
  /* خط روی سطح جاده: هسته‌ی رنگی نازک + هاله‌ی سفید ظریف، سر و ته گرد (اتصال یکدست در شکستگی‌ها) */
  cx.lineCap='round';for(let i=S.segs.length-1;i>=0;i--){const s=S.segs[i];let a=s.a,b=s.b;const da=cam(m,a[0],a[1],-gh)[2],db=cam(m,b[0],b[1],-gh)[2];if(da<.4&&db<.4)continue;let ea=da,eb=db;
   if(da<.4){const t=(.4-da)/(db-da);a=[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])];ea=.4}else if(db<.4){const t=(.4-db)/(da-db);b=[b[0]+t*(a[0]-b[0]),b[1]+t*(a[1]-b[1])];eb=.4}
   const A=scr(cam(m,a[0],a[1],-gh),fl),B=scr(cam(m,b[0],b[1],-gh),fl);if(Math.abs(A[0])>6e4||Math.abs(A[1])>6e4||Math.abs(B[0])>6e4||Math.abs(B[1])>6e4)continue;
-  const dm=(ea+eb)/2,w=s.poly?Math.max(2.5,Math.min(7,.1*fl/dm)):Math.max(3.5,Math.min(16,.14*fl/dm)),col=colOf(s.l),fade=Math.max(.35,1-s.d/(S.radius*1.2));
+  const dm=(ea+eb)/2,w=s.poly?Math.max(2.5,Math.min(7,.1*fl/dm)):Math.max(3.5,Math.min(16,.14*fl/dm)),col=s.col||colOf(s.l),fade=Math.max(.35,1-s.d/(S.radius*1.2));
   cx.beginPath();cx.moveTo(A[0],A[1]);cx.lineTo(B[0],B[1]);cx.globalAlpha=.4*fade;cx.strokeStyle='#fff';cx.lineWidth=w+3;cx.stroke();
   cx.globalAlpha=(s.poly?.75:.95)*fade;cx.strokeStyle=col;cx.lineWidth=w;cx.stroke();
   if(!s.poly&&w>6){cx.globalAlpha=.5*fade;cx.strokeStyle='#fff';cx.lineWidth=w*.3;cx.stroke()}s.sc=[A,B,w]}cx.globalAlpha=1;
  /* گره‌ها: اتصال خطوط و سر و ته خط (کره‌ی کوچک) */
- S.nodes.slice().reverse().forEach(o=>{const c=cam(m,o.x,o.y,-gh);if(c[2]<.6)return;const p=scr(c,fl);if(p[0]<-20||p[0]>S.W+20||p[1]<-20||p[1]>S.Hc+20)return;const r=Math.max(4.5,Math.min(11,.3*fl/c[2])),col=colOf(o.l),gr=cx.createRadialGradient(p[0]-r*.3,p[1]-r*.3,r*.15,p[0],p[1],r);
+ S.nodes.slice().reverse().forEach(o=>{const c=cam(m,o.x,o.y,-gh);if(c[2]<.6)return;const p=scr(c,fl);if(p[0]<-20||p[0]>S.W+20||p[1]<-20||p[1]>S.Hc+20)return;const r=Math.max(4.5,Math.min(11,.3*fl/c[2])),col=o.col||colOf(o.l),gr=cx.createRadialGradient(p[0]-r*.3,p[1]-r*.3,r*.15,p[0],p[1],r);
   gr.addColorStop(0,'#fff');gr.addColorStop(.4,col);gr.addColorStop(1,col);cx.save();cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=6;cx.fillStyle=gr;cx.beginPath();cx.arc(p[0],p[1],r,0,7);cx.fill();cx.restore();cx.strokeStyle='#fff';cx.lineWidth=1.6;cx.stroke()})
  /* کارت‌های شناور (حداکثر ۸، بدون هم‌پوشانی) */
  const items=[];S.pts.forEach(p=>{const c=cam(m,p.x,p.y,-gh+1.1),b=cam(m,p.x,p.y,-gh);if(c[2]<.8)return;const t=scr(c,fl),B=scr(b,fl);if(t[0]<-40||t[0]>S.W+40||t[1]<-40||t[1]>S.Hc+40)return;items.push({p,t,b:B,sc:Math.max(.74,Math.min(1.05,1.15-p.d/700))})});
  const placed=[];for(const v of items){if(placed.length>=CARD)break;const w=184*v.sc,h=62*v.sc;let r={x:v.t[0]-w/2,y:v.t[1]-h-12,w,h},n=0;const ov=u=>!(r.x>u.r.x+u.r.w+4||r.x+r.w<u.r.x-4||r.y>u.r.y+u.r.h+4||r.y+r.h<u.r.y-4);
   while(placed.some(ov)&&n<4){r.y-=h+6;n++}if(placed.some(ov)||r.y<110||r.y+r.h>S.Hc-170)continue;v.r=r;placed.push(v)}
+ const plS=new Set(placed);items.forEach(v=>{if(plS.has(v))return;const col=v.p.col||colOf(v.p.l);cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(v.b[0],v.b[1]);cx.lineTo(v.t[0],v.t[1]);cx.stroke();cx.fillStyle=col;cx.beginPath();cx.arc(v.t[0],v.t[1],7,0,7);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke();S.hits.push({r:{x:v.t[0]-14,y:v.t[1]-14,w:28,h:28},p:v.p})});
  S.placed=placed;S.anch=null;S.tgt=null;if(S.cal){const an=[];placed.forEach(v=>an.push({x:v.p.x,y:v.p.y,sx:v.b[0],sy:v.b[1],name:nameOf(v.p.f,v.p.l),pt:v.p,w:0}));
   for(let i=0;i<Math.min(S.segs.length,500);i++){const q=S.segs[i];if(q.poly)continue;const x=(q.a[0]+q.b[0])/2,y=(q.a[1]+q.b[1])/2,c=cam(m,x,y,-gh);if(c[2]<1)continue;const p=scr(c,fl);if(p[0]<10||p[0]>S.W-10||p[1]<120||p[1]>S.Hc-200)continue;an.push({x,y,sx:p[0],sy:p[1],name:'نقطه‌ای از خط «'+q.l.name+'»',w:25})}
   S.anch=an;let best=null;if(S.tsel)an.forEach(a=>{const d=Math.hypot(a.x-S.tsel.x,a.y-S.tsel.y);if(d<4&&(!best||d<best.d))best={d,a}});
   if(!best)an.forEach(a=>{const d=Math.abs(a.sx-S.W/2)+a.w;if(!best||d<best.d)best={d,a}});S.tgt=best&&best.a}
- placed.slice().reverse().forEach(v=>{const r=v.r,col=colOf(v.p.l),vk=valveKey(v.p.l),isV=vk!=null,sel=S.cal&&S.tgt&&S.tgt.pt===v.p;
+ placed.slice().reverse().forEach(v=>{const r=v.r,col=v.p.col||colOf(v.p.l),vk=valveKey(v.p.l),isV=vk!=null,sel=S.cal&&S.tgt&&S.tgt.pt===v.p;
   cx.strokeStyle='rgba(255,255,255,.9)';cx.lineWidth=2;cx.beginPath();cx.moveTo(v.t[0],r.y+r.h);cx.lineTo(v.b[0],v.b[1]);cx.stroke();
   cx.fillStyle=col;cx.globalAlpha=.4;cx.beginPath();cx.ellipse(v.b[0],v.b[1],17*v.sc,6.5*v.sc,0,0,7);cx.fill();cx.globalAlpha=1;cx.strokeStyle=col;cx.lineWidth=2;cx.stroke();
   cx.save();cx.shadowColor='rgba(0,0,0,.4)';cx.shadowBlur=12;cx.shadowOffsetY=3;cx.fillStyle='#fff';rr(cx,r.x,r.y,r.w,r.h,10*v.sc);cx.fill();cx.restore();
@@ -10007,28 +10042,48 @@ function frame(){if(!S)return;S.raf=requestAnimationFrame(frame);const cx=S.cx;c
   cx.fillStyle='#555';cx.font=Math.round(10.5*v.sc)+'px sans-serif';const ps=propSummary(v.p.f);cx.fillText(ps.slice(0,28),bx-7*v.sc,r.y+r.h*.61);cx.font=Math.round(10.5*v.sc)+'px sans-serif';let sub=dist(v.p.d);if(isV&&vk){const id=v.p.f.properties&&v.p.f.properties[vk];if(id!=null&&id!=='')sub+=' · '+String(id).slice(0,10)}cx.fillText(sub,bx-7*v.sc,r.y+r.h*.74);cx.direction='ltr';
   S.hits.push({r,p:v.p})});
  if(S.cal&&S.tgt){const t=S.tgt;cx.strokeStyle='#facc15';cx.lineWidth=3;cx.beginPath();cx.arc(t.sx,t.sy,16,0,7);cx.stroke();cx.font='bold 12px sans-serif';cx.direction='rtl';cx.textAlign='center';const w=cx.measureText(t.name).width+14;cx.fillStyle='rgba(15,23,42,.85)';cx.fillRect(t.sx-w/2,t.sy+22,w,20);cx.fillStyle='#facc15';cx.fillText(t.name,t.sx,t.sy+36);cx.direction='ltr'}
- g('arCross').hidden=!S.cal;
+ drawEdges(cx,m,hd,fl,gh);drawNav(cx,hd,fl);g('arCross').hidden=!S.cal;
  if(!S.mxUser){const v=Math.max(1,Math.min(50,Math.ceil(f.acc)));if(v!==S.mx){S.mx=v;g('arMx').value=v;g('arMv').textContent=v}}
- if(Date.now()-S.nearT>300){S.nearT=Date.now();near(hd)}}
+ if(Date.now()-S.nearT>300){S.nearT=Date.now();if(Date.now()<(S.nearUntil||0))near(hd);else g('arNear').hidden=true}}
+function drawNav(cx,hd,fl){const el=g('arStrip');if(!el)return;if(!S.stripT||Date.now()-S.stripT>400){const e=el.getBoundingClientRect(),c=S.cv.getBoundingClientRect();S.stripR={x:e.left-c.left,y:e.top-c.top,w:e.width,h:e.height};S.stripT=Date.now()}
+ const r=S.stripR;if(!r||!r.w)return;const x0=r.x,y0=r.y,w=r.w,h=r.h,ppd=w/180,mid=x0+w/2,my=y0+h*.36,tg=S.tg||[];
+ cx.save();rr(cx,x0,y0,w,h,h/2);cx.fillStyle='rgba(15,23,42,.62)';cx.fill();cx.strokeStyle='rgba(255,255,255,.16)';cx.lineWidth=1;cx.stroke();cx.clip();
+ const hf=Math.atan(S.W/2/fl)/D;cx.fillStyle='rgba(255,255,255,.10)';cx.fillRect(mid-hf*ppd,y0,2*hf*ppd,h);
+ cx.font='bold 10px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.direction='ltr';
+ for(let a=Math.ceil((hd-90)/15)*15;a<=hd+90;a+=15){const x=mid+(a-hd)*ppd,ab=((a%360)+360)%360,lab=({0:'ش',90:'ر',180:'ج',270:'غ'})[ab];cx.strokeStyle='rgba(255,255,255,'+(lab?'.75':'.3')+')';cx.lineWidth=1;cx.beginPath();cx.moveTo(x,y0+h-(lab?5:3));cx.lineTo(x,y0+h);cx.stroke();if(lab){cx.fillStyle='#fff';cx.fillText(lab,x,y0+h-12)}}
+ cx.fillStyle='#fff';cx.beginPath();cx.moveTo(mid-4,y0);cx.lineTo(mid+4,y0);cx.lineTo(mid,y0+5);cx.fill();
+ let ed=0;for(let i=Math.min(tg.length,90)-1;i>=0;i--){const t=tg[i],bb=(Math.atan2(t.x,t.y)/D+360)%360,rel=nrm(bb-hd),first=i===0;cx.fillStyle=t.col;cx.strokeStyle='#fff';cx.lineWidth=first?2:1.3;
+  if(Math.abs(rel)>90){if(ed++>5)continue;const sd=rel>0?1:-1,x=mid+sd*(w/2-9);cx.beginPath();cx.moveTo(x+sd*5,my);cx.lineTo(x-sd*3,my-5);cx.lineTo(x-sd*3,my+5);cx.closePath();cx.fill();cx.stroke();continue}
+  const x=mid+rel*ppd;if(t.k==='p'){cx.beginPath();cx.arc(x,my,first?6.5:4.5,0,7);cx.fill();cx.stroke()}else{rr(cx,x-6,my-2.5,12,5,2.5);cx.fill();cx.stroke()}}
+ if(!tg.length){cx.fillStyle='#fff';cx.font='12px sans-serif';cx.direction='rtl';cx.fillText('عارضه‌ای در شعاع '+fa(S.radius)+' متر نیست',mid,y0+h/2)}
+ else{const t=tg[0],rel=nrm((Math.atan2(t.x,t.y)/D+360)%360-hd),x=mid+Math.max(-90,Math.min(90,rel))*ppd,lt=fa(Math.round(t.d))+' م';cx.font='bold 11px sans-serif';cx.direction='rtl';cx.fillStyle='#fff';const tw=cx.measureText(lt).width,right=x<mid;cx.textAlign=right?'left':'right';const pad=Math.abs(rel)>=88?18:10;cx.fillText(lt,right?x+pad:x-pad,my)}
+ cx.restore();S.stripOK=true}
+function drawEdges(cx,m,hd,fl,gh){const off=[];for(const t of (S.tg||[])){if(off.length>=12)break;const c=cam(m,t.x,t.y,t.k==='p'?-gh+1.1:-gh);let vis=false,sx=0,sy=0;if(c[2]>.5){const p=scr(c,fl);sx=p[0];sy=p[1];vis=sx>=-6&&sx<=S.W+6&&sy>=-6&&sy<=S.Hc+6}
+  if(vis)continue;const rel=nrm((Math.atan2(t.x,t.y)/D+360)%360-hd);off.push({t,side:c[2]>.5?(sx<S.W/2?-1:1):(rel<0?-1:1),y:c[2]>.5?Math.max(S.Hc*.32,Math.min(S.Hc*.7,sy)):S.Hc*.5})}
+ let n=0;cx.textBaseline='middle';cx.direction='ltr';[-1,1].forEach(sd=>{const a=off.filter(o=>o.side===sd).slice(0,3).sort((p,q)=>p.y-q.y);let last=-1e9;a.forEach(o=>{const w=60,hh=34,y=Math.min(S.Hc-200,Math.max(o.y,last+42)),x=sd<0?8:S.W-8-w;last=y;n++;
+   rr(cx,x,y-hh/2,w,hh,17);cx.fillStyle='rgba(15,23,42,.8)';cx.fill();cx.strokeStyle=o.t.col;cx.lineWidth=2.2;cx.stroke();
+   const ax=sd<0?x+13:x+w-13;cx.fillStyle=o.t.col;cx.beginPath();cx.moveTo(ax+sd*6,y);cx.lineTo(ax-sd*4,y-7);cx.lineTo(ax-sd*4,y+7);cx.closePath();cx.fill();
+   cx.fillStyle='#fff';cx.font='bold 12px sans-serif';cx.textAlign='center';cx.direction='rtl';cx.fillText(fa(Math.round(o.t.d))+' م',sd<0?x+w/2+8:x+w/2-8,y+.5);cx.direction='ltr'})});S.edges=n}
 function near(hd){const el=g('arNear');let b=null;S.pts.forEach(p=>{if(!b||p.d<b.d)b={d:p.d,x:p.x,y:p.y,F:p.f,l:p.l}});S.segs.forEach(s=>{if(!b||s.d<b.d)b={d:s.d,x:s.x,y:s.y,F:s.f,l:s.l}});
  if(!b){el.hidden=false;el.textContent='عارضه‌ای در شعاع '+S.radius+' متر پیدا نشد';return}
  const rel=nrm(Math.atan2(b.x,b.y)/D-hd),a=Math.abs(rel),hint=a<12?'رو‌به‌روی شماست':(rel>0?'به راست بچرخید ':'به چپ بچرخید ')+Math.round(a)+'°';
  el.hidden=false;el.innerHTML='<span style="display:inline-block;transform:rotate('+rel+'deg);font-size:18px">⬆</span> '+E(nameOf(b.F,b.l))+' — '+dist(b.d)+' — '+hint}
-function standOn(){const bt=g('arPos');if(S.po[0]||S.po[1]){S.po=[0,0];S.built=null;bt.textContent='📍 روی خط ایستاده‌ام';bt.classList.remove('on');return say('اصلاح موقعیت لغو شد')}
+function posUi(on){const bt=g('arPos');bt.classList.toggle('on',on);bt.querySelector('b').textContent=on?'موقعیت اصلاح شد':'روی خط ایستاده‌ام';bt.querySelector('small').textContent=on?'برای لغو دوباره لمس کنید':'موقعیت شما روی نزدیک‌ترین خط اصلاح می‌شود';sums()}
+function standOn(){const bt=g('arPos');if(S.po[0]||S.po[1]){S.po=[0,0];S.built=null;posUi(false);return say('اصلاح موقعیت لغو شد')}
  let b=null;S.segs.forEach(q=>{if(!q.poly&&(!b||q.d<b.d))b=q});if(!b)return say('خطی در شعاع نمایش پیدا نشد؛ شعاع را بیشتر کنید');if(b.d>S.mx)return say('نزدیک‌ترین خط '+b.d.toFixed(1)+' متر دورتر است و از «حداکثر اصلاح موقعیت» ('+S.mx+' متر) بیشتر است؛ نوار آن را بیشتر کنید');
- S.po=[S.po[0]+b.x,S.po[1]+b.y];S.built=null;bt.textContent='📍 اصلاح موقعیت ✓ لغو';bt.classList.add('on');say('موقعیت شما '+b.d.toFixed(1)+' متر روی خط اصلاح شد؛ با لمس دوباره‌ی دکمه لغو می‌شود')}
-function calOn(v){S.cal=v;S.tsel=null;S.tgt=null;g('arCalBar').hidden=!v;g('arCal').classList.toggle('on',v);closeCard()}
+ S.po=[S.po[0]+b.x,S.po[1]+b.y];S.built=null;posUi(true);say('موقعیت شما '+b.d.toFixed(1)+' متر روی خط اصلاح شد؛ با لمس دوباره‌ی دکمه لغو می‌شود')}
+function calOn(v){if(v)S.panel(false);S.cal=v;S.tsel=null;S.tgt=null;g('arCalBar').hidden=!v;g('arCal').classList.toggle('on',v);closeCard()}
 function calApply(){const t=S.tgt;if(!t)return say('هدفی در دید نیست؛ دوربین را به سمت عوارض یا خط بگیرید');const m=rot(),hd=(Math.atan2(-m[2],-m[5])/D+360)%360,b=(Math.atan2(t.x,t.y)/D+360)%360,d=nrm(b-hd);
  S.off=Math.max(-180,Math.min(180,S.off+d));S.ofl();S.sv();say('جهت روی «'+t.name+'» تثبیت شد (تصحیح '+(d>0?'+':'')+Math.round(d)+'°)');calOn(false)}
-function arAttributesHtml(p){const box=document.createElement('div');box.innerHTML=popupHtml(p);const rows=Array.from(box.querySelectorAll('tr')).map(tr=>Array.from(tr.querySelectorAll('td')).map(td=>td.textContent||''));if(!rows.length)return '<div class="arAttr arEmpty">بدون اطلاعات توصیفی</div>';return rows.map(r=>'<div class="arAttr"><b>'+E(String(r[0]||'').replace(/\s*:\s*$/,''))+'</b><span> : '+E(r[1]||'')+'</span></div>').join('')}function tap(e){const r=S.cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null;
+function arAttributesHtml(p){const box=document.createElement('div');box.innerHTML=popupHtml(p);const rows=Array.from(box.querySelectorAll('tr')).map(tr=>Array.from(tr.querySelectorAll('td')).map(td=>td.textContent||''));if(!rows.length)return '<div class="arAttr arEmpty">بدون اطلاعات توصیفی</div>';return rows.map(r=>'<div class="arAttr"><b>'+E(String(r[0]||'').replace(/\s*:\s*$/,''))+'</b><span> : '+E(r[1]||'')+'</span></div>').join('')}function tap(e){if(!g('arSettingsPanel').classList.contains('arCollapsed')){S.panel(false);return}const r=S.cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null;
  S.hits.forEach(h=>{if(x>=h.r.x&&x<=h.r.x+h.r.w&&y>=h.r.y-6&&y<=h.r.y+h.r.h+10)b={F:h.p.f,l:h.p.l,d:h.p.d,p:h.p}});
  if(S.cal){let bb=null;(S.anch||[]).forEach(a=>{const d=Math.hypot(a.sx-x,a.sy-y);if(d<70&&(!bb||d<bb.d))bb={d,a}});if(bb)S.tsel={x:bb.a.x,y:bb.a.y};return}
  if(!b)S.segs.forEach(s=>{if(!s.sc)return;const p=s.sc[0],q=s.sc[1],dx=q[0]-p[0],dy=q[1]-p[1],l=dx*dx+dy*dy;let t=l?((x-p[0])*dx+(y-p[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(p[0]+t*dx-x,p[1]+t*dy-y);if(d<=Math.max(16,s.sc[2])&&(!b||d<b.dd))b={dd:d,F:s.f,l:s.l,d:s.d}});
  const cd=g('arCard');if(!b){closeCard();return}
- cd.innerHTML='<button type="button" class="arX" id="arCl" aria-label="بستن">×</button><div class="arTbl">'+arAttributesHtml(b.F.properties||{})+'</div><div class="arFt">'+E(b.l.name)+' — '+dist(b.d)+'</div>';cd.hidden=false;S.ov.classList.add('arPop');
+ cd.innerHTML='<button type="button" class="arX" id="arCl" aria-label="بستن">×</button><div class="arCh2"><i style="background:'+E(symColor(b.l,b.F)||b.l.color||'#999')+'"></i><div><b>'+E(nameOf(b.F,b.l))+'</b><small>'+E(b.l.name)+'</small></div><span>'+dist(b.d)+'</span></div><div class="arTbl">'+arAttributesHtml(b.F.properties||{})+'</div>';cd.hidden=false;S.ov.classList.add('arPop');
  g('arCl').onclick=closeCard}
 function closeCard(){const c=g('arCard');if(c)c.hidden=true;if(S)S.ov.classList.remove('arPop')}
-window.gnAR={state:()=>S&&{pts:S.pts,segs:S.segs,fix:S.fix,W:S.W,Hc:S.Hc,placed:S.placed.map(v=>({n:nameOf(v.p.f,v.p.l),v:valveKey(v.p.l)!=null,r:v.r})),off:S.off,target:S.tgt&&S.tgt.name},proj:(x,y,z)=>{const m=rot();if(!m)return null;const c=cam(m,x,y,z);return{c,s:scr(c,foc())}},calOn:v=>calOn(v),calApply:()=>calApply(),stop}})();
+window.gnAR={state:()=>S&&{pts:S.pts,segs:S.segs,fix:S.fix,W:S.W,Hc:S.Hc,placed:S.placed.map(v=>({n:nameOf(v.p.f,v.p.l),v:valveKey(v.p.l)!=null,r:v.r})),off:S.off,tg:S.tg&&S.tg.length,edges:S.edges,strip:!!S.stripOK,radius:S.radius,rmode:S.rmode,nFeat:S.nFeat,target:S.tgt&&S.tgt.name},proj:(x,y,z)=>{const m=rot();if(!m)return null;const c=cam(m,x,y,z);return{c,s:scr(c,foc())}},calOn:v=>calOn(v),calApply:()=>calApply(),stop,core:{smartRadius:arSmartRadius,boxDist:arBoxDist,geoMin:arGeoMin}}})();
 </script>
 <style>#gnAR #arToast{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 285px);z-index:5;background:rgba(15,23,42,.92);color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7;text-align:center}#gnAR #arToast[hidden]{display:none}
 #gnAR #arCard{background:rgba(15,23,42,.92);color:#fff;border:1px solid rgba(255,255,255,.12)}#gnAR .arCh{text-align:center}#gnAR .arCh small{opacity:.7;font-size:12px}#gnAR .arCt{font-size:19px;font-weight:700;margin:2px 0}#gnAR .arCd{font-size:13px;opacity:.85}
@@ -10049,7 +10104,51 @@ const es=document.getElementById('eSave').onclick;document.getElementById('eSave
 #gnAR.arPop .arBot{display:none}#gnAR.arPop #arCard{bottom:calc(env(safe-area-inset-bottom,0px) + 18px);max-height:58vh}#gnAR .arTbl{max-height:40vh;overflow:auto}</style>
 <style>#mapWrap{position:absolute;inset:0;z-index:0;overflow:hidden}#mapWrap .leaflet-marker-icon,#mapWrap .leaflet-popup,#mapWrap .leaflet-tooltip{rotate:calc(-1*var(--rot,0deg))}
 .me i{transform:rotate(calc(var(--hd,0deg) + var(--rot,0deg)))}#gnCompass{display:flex;align-items:center;justify-content:center;position:relative}#gnCompass svg{overflow:visible}#gnCompass #gnCmpSlash{display:none}#gnCompass.cOff{background:#eceff1}#gnCompass.cOff #gnNeedle{opacity:.38}#gnCompass.cOff #gnCmpSlash{display:block}#gnCompass.cOn:after{content:"";position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 1.5px #fff}</style>
-<style>#gnAR.arPop #arCard{top:calc(env(safe-area-inset-top,0px) + 112px);bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:min(80vw,330px);min-width:250px;background:#fff;color:#000;border:0;border-radius:12px;padding:46px 8px 8px;box-shadow:0 3px 14px rgba(0,0,0,.4);max-height:52vh;overflow:auto}\n#gnAR.arPop #arCard .arX{top:6px;right:8px;background:rgba(0,0,0,.08);color:#000}\n#gnAR .arAttr{display:flex;align-items:flex-start;gap:4px;padding:5px 2px;border-bottom:1px solid #e5e7eb;direction:rtl;text-align:right;font-size:12.5px;line-height:1.55;overflow-wrap:anywhere}\n#gnAR .arAttr b{flex:0 0 auto;max-width:42%;color:#0b5a86}\n#gnAR .arAttr span{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}\n#gnAR .arEmpty{justify-content:center;color:#666}#gnAR .arFt{font-size:12px;color:#444;margin-top:6px;text-align:center}#gnAR input[type=range]{accent-color:#22d3ee}.leaflet-popup:not(.dash-wrap) .leaflet-popup-close-button{top:-18px!important;right:-8px!important;z-index:4;width:30px;height:30px;line-height:28px;text-align:center;border-radius:50%;background:var(--sf,#fff);box-shadow:0 2px 7px rgba(0,0,0,.25);font-size:22px}\n.leaflet-popup:not(.dash-wrap) .leaflet-popup-content{padding-top:20px!important}</style>
+<style>#gnAR.arPop #arCard{top:calc(env(safe-area-inset-top,0px) + 112px);bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:min(80vw,330px);min-width:250px;background:#fff;color:#000;border:0;border-radius:12px;padding:46px 8px 8px;box-shadow:0 3px 14px rgba(0,0,0,.4);max-height:52vh;overflow:auto}
+#gnAR.arPop #arCard .arX{top:6px;right:8px;background:rgba(0,0,0,.08);color:#000}
+#gnAR .arAttr{display:flex;align-items:flex-start;gap:4px;padding:5px 2px;border-bottom:1px solid #e5e7eb;direction:rtl;text-align:right;font-size:12.5px;line-height:1.55;overflow-wrap:anywhere}
+#gnAR .arAttr b{flex:0 0 auto;max-width:42%;color:#0b5a86}
+#gnAR .arAttr span{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#gnAR .arEmpty{justify-content:center;color:#666}#gnAR .arFt{font-size:12px;color:#444;margin-top:6px;text-align:center}#gnAR input[type=range]{accent-color:#22d3ee}.leaflet-popup:not(.dash-wrap) .leaflet-popup-close-button{top:-18px!important;right:-8px!important;z-index:4;width:30px;height:30px;line-height:28px;text-align:center;border-radius:50%;background:var(--sf,#fff);box-shadow:0 2px 7px rgba(0,0,0,.25);font-size:22px}\n.leaflet-popup:not(.dash-wrap) .leaflet-popup-content{padding-top:20px!important}</style>
+<style>#gnAR{--g:rgba(15,23,42,.62);--gb:rgba(255,255,255,.16)}
+#gnAR .arTop{gap:10px;align-items:center;z-index:5}
+#gnAR .arB{background:var(--g);border:1px solid var(--gb);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:21px;flex:none}
+#gnAR #arSt{flex:1;min-width:0;height:40px;border-radius:20px;border:1px solid var(--gb);background:var(--g);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 14px;font:600 13px/1 sans-serif;direction:rtl;white-space:nowrap;overflow:hidden}
+#gnAR #arStT{overflow:hidden;text-overflow:ellipsis}
+#gnAR #arDot{flex:none;width:13px;height:13px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.3)}
+#gnAR #arDot.qGood{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.3)}#gnAR #arDot.qMid{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.3)}
+#gnAR #arDot.stale{animation:arBl 1s infinite}@keyframes arBl{50%{opacity:.3}}
+#gnAR #arStrip{position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);left:12px;right:12px;height:36px;z-index:3}
+#gnAR #arNear{top:calc(env(safe-area-inset-top,0px) + 106px);z-index:3;background:var(--g);border:1px solid var(--gb)}
+#gnAR #arToast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 150px);left:24px;right:24px;z-index:6;background:rgba(15,23,42,.9);border:1px solid var(--gb);border-radius:16px;padding:10px 14px;font-size:13px}
+#gnAR #arSettingsPanel{max-height:66vh;overflow:auto;background:rgba(15,23,42,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:22px 22px 0 0;padding:6px 14px calc(env(safe-area-inset-bottom,0px) + 14px);gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.45);transition:transform .22s ease,visibility .22s;visibility:visible}
+#gnAR #arSettingsPanel.arCollapsed{transform:translateY(105%);visibility:hidden}
+#gnAR #arSettingsPanel:before{content:"";justify-self:center;width:42px;height:4px;border-radius:2px;background:rgba(255,255,255,.3);margin:4px 0 0}
+#gnAR .arSh{display:flex;align-items:center;justify-content:space-between}#gnAR .arSh b{font-size:16px}
+#gnAR .arB2{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:16px}
+#gnAR details{border-radius:16px;background:rgba(255,255,255,.07);overflow:hidden}
+#gnAR summary{list-style:none;display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:54px;cursor:pointer}#gnAR summary::-webkit-details-marker{display:none}
+#gnAR summary .ic{flex:none;width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:18px}
+#gnAR summary .tt{flex:1;min-width:0;display:grid;gap:3px;font-weight:700;font-size:14.5px}#gnAR summary small{font-weight:400;font-size:12px;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gnAR summary .chev{opacity:.6;transition:transform .2s}#gnAR details[open] summary .chev{transform:rotate(180deg)}
+#gnAR .arBody{padding:2px 12px 14px;display:grid;gap:12px}
+#gnAR .arAct{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#gnAR .arCard2{border:0;border-radius:14px;background:rgba(255,255,255,.12);color:#fff;padding:10px;display:grid;gap:4px;text-align:right;min-height:104px;align-content:start;font-family:inherit}
+#gnAR .arCard2 .ic{font-size:22px}#gnAR .arCard2 b{font-size:14px}#gnAR .arCard2 small{font-size:11.5px;opacity:.75;line-height:1.6}#gnAR .arCard2.on{background:#facc15;color:#000}
+#gnAR .arSw{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;position:relative}
+#gnAR .arSw input{position:absolute;opacity:0;pointer-events:none}#gnAR .arSw i{flex:none;width:46px;height:26px;border-radius:13px;background:rgba(255,255,255,.25);position:relative;transition:.2s}
+#gnAR .arSw i:after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}#gnAR .arSw input:checked+i{background:#22c55e}#gnAR .arSw input:checked+i:after{right:23px}
+#gnAR .arSeg{display:flex;gap:6px}#gnAR .arSeg button{flex:1;min-height:46px;border:0;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font:700 14px sans-serif}#gnAR .arSeg button.on{background:#facc15;color:#000}
+#gnAR .arBody .arRow{justify-content:space-between;font-size:13.5px}#gnAR .arBody .arRow button{width:40px;height:40px;font-size:20px}
+#gnAR #arCalBar{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:6;background:rgba(15,23,42,.94);border:1px solid var(--gb);border-radius:20px;padding:12px;display:grid;gap:12px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#gnAR .arCalT{display:flex;gap:10px;align-items:center}#gnAR .arCalT .ic{font-size:24px}#gnAR .arCalT b{display:block;font-size:15px}#gnAR .arCalT small{font-size:12.5px;opacity:.8;line-height:1.7}
+#gnAR #arCalBar .arRow{display:grid;grid-template-columns:2fr 1fr;gap:8px}#gnAR #arCalBar .arPill{justify-content:center;min-height:46px;font-size:14px}
+#gnAR.arPop #arCard .arCh2{position:absolute;top:8px;left:10px;right:50px;display:flex;align-items:center;gap:8px;direction:rtl;min-height:32px}
+#gnAR #arCard .arCh2 i{flex:none;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(0,0,0,.25)}
+#gnAR #arCard .arCh2 div{flex:1;min-width:0;display:grid}#gnAR #arCard .arCh2 b{font-size:14px;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gnAR #arCard .arCh2 small{font-size:11px;color:#667;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gnAR #arCard .arCh2 span{flex:none;background:#e8f1ee;color:#0b5a86;border-radius:10px;padding:3px 8px;font-size:12px;font-weight:700}
+#gnAR .arAttr:nth-child(even){background:#f6f8f7}
+#gnAR .arRow button.arPill{min-height:44px}</style>
 <script>
 /* چرخش نقشه: خودکار با جهت حرکت، با دو انگشت، و دکمه‌ی شمال */
 (()=>{const mapEl=map.getContainer(),wrap=document.createElement('div');wrap.id='mapWrap';wrap.className='leaflet-container';mapEl.parentNode.insertBefore(wrap,mapEl);wrap.appendChild(mapEl);if(map._controlContainer)wrap.appendChild(map._controlContainer);
@@ -10059,7 +10158,7 @@ function origins(){try{map.eachLayer(l=>{if(l._icon&&l._setPos&&l._latlng)l._set
 function layout(){const need=Math.abs(R)>.3||Math.abs(Rt)>.3||!!gest,w=wrap.clientWidth,h=wrap.clientHeight,d=Math.ceil(Math.hypot(w,h))+2,s=mapEl.style;
  if(need&&(!exp||od!==d)){exp=true;od=d;s.inset='auto';s.left='50%';s.top='50%';s.width=d+'px';s.height=d+'px';s.marginLeft=s.marginTop=(-d/2)+'px';map.invalidateSize({animate:false});origins()}
  else if(!need&&exp){exp=false;od=0;s.inset='';s.left=s.top=s.width=s.height=s.marginLeft=s.marginTop=s.transform='';map.invalidateSize({animate:false})}}
-function setRot(v){R=nrm(v);layout();if(exp)mapEl.style.transform='rotate('+R+'deg)';root.style.setProperty('--rot',R+'deg');if(needle)needle.style.transform='rotate('+R+'deg)'}
+function setRot(v){R=nrm(v);layout();if(exp)mapEl.style.transform='rotate('+R+'deg)';root.style.setProperty('--rot',R+'deg');if(needle)needle.style.transform='rotate('+R+'deg)';if(window.gnLabRefresh)gnLabRefresh()}
 function tick(){raf=0;const d=nrm(Rt-R);if(Math.abs(d)>.15){setRot(R+d*.2);raf=requestAnimationFrame(tick)}else if(R!==Rt){setRot(Rt)}}
 const kick=()=>{if(!raf)raf=requestAnimationFrame(tick)};
 window.gnRot={get:()=>({R,Rt,exp,od,auto,en}),set:v=>{if(!en)return;auto=false;Rt=nrm(v);setRot(Rt)},north:()=>{auto=false;Rt=0;kick()},snap:()=>{Rt=0;gest=null;setRot(0)},enabled:()=>en,toggle:()=>toggle()};
