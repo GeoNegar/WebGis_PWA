@@ -2,19 +2,28 @@
 <html lang="fa" dir="rtl" class="gn-locked">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: http: https:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"><!--GN-CSP-->
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.09-r12';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.09-r20';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
-const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v)window.gnUpd=v}catch(e){}})();
+const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
 for(let i=0;i<80;i++){const s=document.getElementById('startupSplash');if(!s||s.classList.contains('done'))break;await z(100)}
-const d=document.createElement('div');d.id='gnNewVer';d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:linear-gradient(#e6f2ee,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:600 17px sans-serif;color:#0f5c4a;direction:rtl;text-align:center;padding:24px';
-d.innerHTML='<div style="font-size:44px">⬇️</div><div>نسخه‌ی جدید سامانه یافت شد</div><div style="font-size:14px;font-weight:400;color:#355">در حال به‌روزرسانی… پس از پایان، صفحه‌ی ورود نمایش داده می‌شود</div>';document.documentElement.appendChild(d);
+const d=document.createElement('div');
+const bs=(c,x)=>'min-height:56px;border-radius:28px;font-weight:700;font-size:17px;font-family:inherit;cursor:pointer;'+c+x;
+const st=document.createElement('style');st.textContent='@keyframes gnNvUp{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}';d.appendChild(st);
+d.id='gnNewVer';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;direction:rtl';
+const card=document.createElement('div');card.style.cssText='background:#fff;width:100%;max-width:520px;border-radius:28px 28px 0 0;padding:26px 22px calc(22px + env(safe-area-inset-bottom,0px));box-sizing:border-box;text-align:center;box-shadow:0 -8px 30px #0004;animation:gnNvUp .28s ease-out';
+card.innerHTML='<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:20px"><img src="./icon-192.png" width="54" height="54" alt="" style="border-radius:50%"><b style="font-size:27px;color:#333">ژئونگار</b></div><div style="font-size:22px;font-weight:700;color:#222;margin-bottom:24px">به‌روزرسانی نسخه جدید ژئونگار</div><div id="gnNvTx" style="font-size:16px;color:#555;line-height:2;margin-bottom:28px">نسخه‌ی جدید ژئونگار آماده نصب است. برای استفاده از آخرین تغییرات، برنامه را به‌روزرسانی کنید.</div><div style="display:flex;gap:14px"><button type="button" id="gnNvGo" style="'+bs('flex:1.7;border:0;background:#1b8f6f;color:#fff;','')+'">به‌روزرسانی</button><button type="button" id="gnNvLater" style="'+bs('flex:1;border:1.5px solid #1b8f6f;background:#fff;color:#1b8f6f;','')+'">بعداً</button></div>';
+d.appendChild(card);document.documentElement.appendChild(d);
+document.getElementById('gnNvLater').onclick=()=>{try{sessionStorage.setItem('gnLater',v)}catch(e){}d.remove()};
+document.getElementById('gnNvGo').onclick=async()=>{const go=document.getElementById('gnNvGo');go.disabled=true;go.style.opacity='.7';go.textContent='در حال به‌روزرسانی…';document.getElementById('gnNvLater').style.display='none';
 try{const reg=await navigator.serviceWorker.getRegistration();reg.update().catch(()=>{});
 for(let i=0;i<130;i++){await z(300);if(await caches.has(v)&&!reg.installing&&!reg.waiting&&reg.active&&reg.active.state==='activated'){sessionStorage.setItem('gnU',v);sessionStorage.setItem('gnSkipSp','1');location.reload();await new Promise(()=>{})}}}catch(e){}
-d.remove()})();
+document.getElementById('gnNvTx').textContent='به‌روزرسانی کامل نشد؛ اتصال را بررسی کنید و بعداً دوباره تلاش کنید.';go.style.display='none';const l=document.getElementById('gnNvLater');l.style.display='';l.textContent='بستن'};
+})();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ژئونگار — GeoNegar</title>
@@ -24,7 +33,7 @@ d.remove()})();
 <link rel="icon" type="image/svg+xml" href="icon.svg?v=01.01.09">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=01.01.09">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=01.01.09">
-<link rel="stylesheet" href="lib/leaflet.min.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
+<link rel="stylesheet" href="lib/leaflet.min.css">
 <style>
 :root{--bg:#f4f6f3;--fg:#17261f;--pri:#1f6f5c;--pri2:#e8f1ee;--bd:#cfd9d3}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1511,8 +1520,9 @@ button:disabled{opacity:.55}
 <div class="row"><button type="button" class="btn g" id="wgLine">آخرین جمله‌ی دریافتی</button></div>
 <div style="font-size:11.5px;color:#666;line-height:1.8;margin-bottom:8px">گوشی را به WiFi گیرنده وصل کنید. گیرنده باید جمله‌های NMEA (GGA و RMC، و در صورت امکان GST برای دقت واقعی) را روی UDP به همین پورت بفرستد. فقط در برنامه‌ی APK کار می‌کند. با اتصال، موقعیت همه‌ی بخش‌ها (نقشه، AR، برداشت مسیر، هشدار نزدیکی) از گیرنده می‌آید و اگر ۵ ثانیه داده نرسد، خودکار به GPS خود گوشی برمی‌گردد.</div>
 <div class="setsec">مسیریابی و ترافیک</div>
-<label>سرویس مسیریابی آنلاین (حالت خودرو)<select data-k="rtProv"><option value="osrm">OSRM — رایگان، بدون ترافیک</option><option value="neshan">نشان — با ترافیک زنده (نیازمند کلید)</option></select></label>
-<label>کلید API نشان (Api-Key)<input type="text" id="rtKey" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="service.xxxxxxxx"></label>
+<label id="rtOsrmL">آدرس سرور مسیریابی داخلی (OSRM) — مثال: http://gis.corp.local:5000<input type="text" id="rtOsrm" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://..."></label>
+<label id="rtProvL">سرویس مسیریابی آنلاین (حالت خودرو)<select data-k="rtProv"><option value="osrm">OSRM — رایگان، بدون ترافیک</option><option value="neshan">نشان — با ترافیک زنده (نیازمند کلید)</option></select></label>
+<label id="rtKeyL">کلید API نشان (Api-Key)<input type="text" id="rtKey" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="service.xxxxxxxx"></label>
 <div style="font-size:11px;color:#666">کلید فقط روی همین دستگاه ذخیره می‌شود و در فایل پشتیبان نمی‌آید. ترافیک فقط برای حالت خودرو و موتورسیکلت لحاظ می‌شود و در شهرهایی که نشان پوشش می‌دهد دقیق است؛ دوچرخه و پیاده با OSRM محاسبه می‌شوند. اگر نشان پاسخ ندهد، مسیر با OSRM (بدون ترافیک) محاسبه و هشدار نمایش داده می‌شود.</div>
 <div class="setsec">برداشت مسیر</div>
 <label>حداکثر خطای GPS برای ثبت نقطه (متر)<input type="number" data-k="tkAcc" min="5" max="200" step="1"></label>
@@ -1602,13 +1612,13 @@ button:disabled{opacity:.55}
 <input type="file" id="file" accept=".geojson,.json,.kml,.kmz,.gpx,.gpkg,.shp,.dbf,.prj,.cpg,.zip,.jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,application/zip,.csv,.tsv,.txt,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/geopackage+sqlite3,application/octet-stream" multiple hidden>
 
 <script src="lib/leaflet.min.js"></script>
-<script>window.L||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>')</script>
 <script src="lib/turf.min.js"></script>
-<script>window.turf||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"><\/script>')</script>
 <script src="lib/jszip.min.js"></script>
-<script>window.JSZip||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"><\/script>')</script>
 <script src="mbtiles.js"></script>
 <script>
+/* پروفایل امن: false = هیچ درخواستی به منابع عمومی اینترنت ارسال نمی‌شود (نقشه فقط MBTiles یا سرور کاشی داخلی) */
+const GN_ONLINE=false;
+const GN_PUBHOST=/(^|\.)(openstreetmap\.org|openstreetmap\.de|arcgisonline\.com|opentopomap\.org|google\.com|googleapis\.com|gstatic\.com|cartocdn\.com|neshan\.org|project-osrm\.org)(:|\/|$)/i;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m,t=3500){const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',t)}
@@ -1692,20 +1702,24 @@ map.on('moveend',()=>{clearTimeout(thT);thT=setTimeout(()=>{if(document.querySel
 ctl.getContainer().addEventListener('click',()=>setTimeout(bsThumbRefresh,80));
 
 /* ---------- Base maps manager (XYZ), persistent, at least one base always kept ---------- */
-const BASE_DEF=[
+const BLANK_BASE={id:'blank',name:'بدون نقشه‌ی پایه (فقط لایه‌ها)',type:'xyz',url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',maxZoom:22,attr:''};
+const BASE_DEF_PUB=[
  {id:'osm',name:'نقشه OSM',type:'xyz',url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',maxZoom:19,attr:'© OpenStreetMap'},
  {id:'sat',name:'ماهواره Esri',type:'xyz',url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',maxZoom:19,attr:'Esri'},
  {id:'topo',name:'توپو OpenTopo',type:'xyz',url:'https://tile.opentopomap.org/{z}/{x}/{y}.png',maxZoom:17,attr:'OpenTopoMap'}];
-const BS_PRE={
+const BASE_DEF=GN_ONLINE?BASE_DEF_PUB:[BLANK_BASE];
+const BS_PRE0={
  gh:{type:'xyz',name:'Google Hybrid',url:'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',maxZoom:20},
  gs:{type:'xyz',name:'Google Satellite',url:'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',maxZoom:20},
  gr:{type:'xyz',name:'Google Roads',url:'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',maxZoom:20},
  gt:{type:'xyz',name:'Google Terrain',url:'https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}',maxZoom:20},
  es:{type:'xyz',name:'Esri Street',url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',maxZoom:19},
  cl:{type:'xyz',name:'Carto Light',url:'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',maxZoom:19}};
+const BS_PRE=GN_ONLINE?BS_PRE0:{};
 let baseList=[],baseL={};
 const bsLS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
-function bsLoad(){try{const a=JSON.parse(bsLS.get('webgis_bases'));if(Array.isArray(a)&&a.some(x=>x&&x.id&&x.url&&!x.overlay))return a.filter(x=>x&&x.id&&x.url&&x.name&&x.type!=='wms')}catch(e){}return JSON.parse(JSON.stringify(BASE_DEF))}
+function bsLoad(){const a=bsLoad0();if(GN_ONLINE)return a;const r=a.filter(x=>!GN_PUBHOST.test(String(x.url||'').replace(/^[a-z]+:\/\/(\{s\}\.)?/i,'')));if(!r.some(x=>!x.overlay))r.unshift(JSON.parse(JSON.stringify(BLANK_BASE)));return r}
+function bsLoad0(){try{const a=JSON.parse(bsLS.get('webgis_bases'));if(Array.isArray(a)&&a.some(x=>x&&x.id&&x.url&&!x.overlay))return a.filter(x=>x&&x.id&&x.url&&x.name&&x.type!=='wms')}catch(e){}return JSON.parse(JSON.stringify(BASE_DEF))}
 const bsSave=()=>bsLS.set('webgis_bases',JSON.stringify(baseList));
 function bsMake(d){
  let l;
@@ -5489,7 +5503,7 @@ function scanSearch(v,fmt){
  else if(!res.length)toast('کد «'+v+'» خوانده شد، اما در لایه‌های فعال پیدا نشد (کد در کادر جستجو کپی شده است)',6000)}
 
 /* ---------- Scanner: native BarcodeDetector + ZXing (linear + 2D) + jsQR ---------- */
-const ZX_URLS=['lib/zxing.min.js','https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'],JQ_URLS=['lib/jsQR.min.js','https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js'];
+const ZX_URLS=['lib/zxing.min.js'],JQ_URLS=['lib/jsQR.min.js'];
 async function loadAny(a,ok){let e;for(const u of a){try{await loadScript(u);if(ok())return}catch(x){e=x}}throw e||new Error('load failed')}
 const NATIVE_FMT=['qr_code','code_128','code_39','code_93','ean_13','ean_8','upc_a','upc_e','itf','codabar','data_matrix','pdf417','aztec'];
 const SC={ready:false,det:null,zr:null,zh:null,jq:false,stream:null,timer:null,frames:0,tick:0,cv:null,eng:''};
@@ -5655,19 +5669,21 @@ $('rtSave').onclick=async()=>{
  applyStamp(geo.features[0],fx,'ایجاد');
  addLayer('مسیر '+fmtD(r.len),geo)};
 function rtLine(){const a=rt.A,b=rt.B;return{coords:[[a.lng,a.lat],[b.lng,b.lat]],len:turf.distance([a.lng,a.lat],[b.lng,b.lat],{units:'meters'}),dur:null,method:'خط مستقیم (فاصله هوایی)',straight:true}}
+function rtVia(r){try{const m=new Map();(r.legs||[]).forEach(l=>(l.steps||[]).forEach(s=>{const n=(s.name||'').trim();if(!n||!(s.distance>0))return;const o=m.get(n)||{d:0,i:m.size};o.d+=s.distance;m.set(n,o)}));return[...m].sort((a,b)=>b[1].d-a[1].d).slice(0,2).sort((a,b)=>a[1].i-b[1].i).map(x=>x[0])}catch(e){return[]}}
 async function rtOnline(p){
  const a=rt.A,b=rt.B,co=`${a.lng.toFixed(6)},${a.lat.toFixed(6)};${b.lng.toFixed(6)},${b.lat.toFixed(6)}`;
- const hosts=[`https://routing.openstreetmap.de/routed-${p}/route/v1/driving/`].concat(p==='car'?['https://router.project-osrm.org/route/v1/driving/']:[]);
+ let hosts;if(GN_ONLINE)hosts=[`https://routing.openstreetmap.de/routed-${p}/route/v1/driving/`].concat(p==='car'?['https://router.project-osrm.org/route/v1/driving/']:[]);
+ else{let u='';try{u=(localStorage.getItem('rn_osrm_url')||'').trim()}catch(e){}if(!u)throw new Error('آدرس سرور مسیریابی داخلی (OSRM) در تنظیمات وارد نشده است');u=u.replace(/\/+$/,'').replace('{p}',p);hosts=[(/\/route\/v1\//.test(u)?u:u+'/route/v1/driving')+'/']}
  let err=new Error('پاسخی دریافت نشد');
  for(const h of hosts){
   try{
    const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
-   const r=await fetch(h+co+'?overview=full&geometries=geojson&alternatives=3&steps=false',{signal:c.signal});clearTimeout(t);
+   const r=await fetch(h+co+'?overview=full&geometries=geojson&alternatives=3&steps=true',{signal:c.signal});clearTimeout(t);
    if(!r.ok)throw new Error('HTTP '+r.status);
    const j=await r.json();
    if(j.code!=='Ok'||!j.routes||!j.routes.length)throw new Error(j.message||j.code||'مسیری پیدا نشد');
    const best=j.routes.reduce((m,x)=>x.distance<m.distance?x:m);
-   return{coords:best.geometry.coordinates,len:best.distance,dur:best.duration,method:'OSRM آنلاین ('+{car:'خودرو',bike:'دوچرخه',foot:'پیاده'}[p]+')'+(j.routes.length>1?' – کوتاه‌ترین از '+j.routes.length+' مسیر پیشنهادی':'')}}
+   return{via:rtVia(best),coords:best.geometry.coordinates,len:best.distance,dur:best.duration,method:'OSRM آنلاین ('+{car:'خودرو',bike:'دوچرخه',foot:'پیاده'}[p]+')'+(j.routes.length>1?' – کوتاه‌ترین از '+j.routes.length+' مسیر پیشنهادی':'')}}
   catch(e){err=e.name==='AbortError'?new Error('زمان پاسخ سرویس تمام شد'):e}}
  throw err}
 /* ---- Neshan (traffic-aware) routing: needs the user's own Api-Key, stored only on this device ---- */
@@ -5710,7 +5726,9 @@ async function rtNeshan(){
  if(r.status===429)throw new Error('سقف تعداد درخواست کلید نشان پر شده است');
  if(!r.ok)throw new Error('HTTP '+r.status+((j&&j.message)?' — '+j.message:''));
  return nsParse(j,a)}
-(()=>{const el=$('rtKey');if(!el)return;
+(()=>{const o=$('rtOsrm');if(o){try{o.value=localStorage.getItem('rn_osrm_url')||''}catch(e){}o.onchange=()=>{try{const v=o.value.trim();if(v&&!/^https?:\/\//i.test(v))return toast('آدرس باید با http:// یا https:// شروع شود',3500);if(v)localStorage.setItem('rn_osrm_url',v);else localStorage.removeItem('rn_osrm_url');toast(v?'آدرس سرور مسیریابی ذخیره شد':'آدرس سرور مسیریابی پاک شد',2500)}catch(e){toast('ذخیره ممکن نشد')}}}
+ if(GN_ONLINE){['rtOsrmL'].forEach(i=>{const e=$(i);e&&e.remove()})}else{['rtProvL','rtKeyL'].forEach(i=>{const e=$(i);if(e){e.style.display='none';let n=e.nextElementSibling;if(n&&n.tagName==='DIV'&&/کلید فقط/.test(n.textContent))n.style.display='none'}})}
+ const el=$('rtKey');if(!el)return;
  try{el.value=localStorage.getItem('rn_neshan_key')||''}catch(e){}
  el.onchange=()=>{try{const v=el.value.trim();if(v)localStorage.setItem('rn_neshan_key',v);else localStorage.removeItem('rn_neshan_key');toast(v?'کلید نشان ذخیره شد':'کلید نشان پاک شد',2500)}catch(e){toast('ذخیره‌ی کلید ممکن نشد')}}})();
 /* offline: Dijkstra on the line layers currently visible */
@@ -5824,7 +5842,7 @@ async function rtCalc(){
  else{
   const prof=(mode==='auto'||mode==='moto')?'car':mode;
   if(navigator.onLine){
-   const wantNs=prof==='car'&&S.rtProv==='neshan';
+   const wantNs=GN_ONLINE&&prof==='car'&&S.rtProv==='neshan';
    if(wantNs&&!nsKey())notes.push('کلید نشان وارد نشده است (تنظیمات ← مسیریابی و ترافیک)');
    if(wantNs&&nsKey())res=await tryR('نشان',()=>rtNeshan());
    if(!res){res=await tryR('سرویس آنلاین',()=>rtOnline(prof));if(res&&wantNs)res.warn='ترافیک لحاظ نشد؛ مسیر با OSRM (بدون ترافیک) محاسبه شد'}
@@ -7842,7 +7860,7 @@ tkUI();
 /* ---------- Offline map packs (download tiles of the current view into Cache Storage) ---------- */
 const OFF_CACHE='webgis-offline-v1',PUB_HOST=/(openstreetmap\.org|arcgisonline\.com|opentopomap\.org|google\.com|googleapis\.com|gstatic\.com|cartocdn\.com)/i;
 let ofStopF=false,ofBusy=false;
-const ofVisible=()=>baseList.filter(d=>baseL[d.id]&&map.hasLayer(baseL[d.id]));
+const ofVisible=()=>baseList.filter(d=>baseL[d.id]&&map.hasLayer(baseL[d.id])&&!/^data:/.test(d.url));
 const ofAbs=u=>{try{return new URL(u,location.href)}catch(e){return null}};
 const ofPublic=d=>d.type==='xyz'||d.type==='wms'?PUB_HOST.test((ofAbs(d.url)||{}).hostname||''):false;
 function tileUrlFor(d,l,x,y,z){
@@ -10539,5 +10557,104 @@ document.addEventListener('DOMContentLoaded',()=>{const c=$('wgOn'),p=$('wgPort'
 setInterval(()=>{if(C.on&&W.started&&W.last&&!fresh()&&!W.lost){W.lost=true;if(typeof toast==='function')toast('گیرنده‌ی WiFi قطع شد؛ GPS گوشی فعال است',4000)}ui()},1500);
 window.gnWifi={parse,state:()=>W,fresh,cfg:C,start,stop}})();
 </script>
+<script>
+/* GN-GMROUTE: پنل مسیریابی به سبک نقشه‌های مرسوم — مبدأ/مقصد، نوع مسیر، زمان و مسافت، «بزن بریم» */
+(()=>{'use strict';
+const sh=$('sRoute');if(!sh||typeof rtShow!=='function'||typeof rtCalc!=='function')return;
+const fa=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:1}),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dist=m=>m<1000?fa(Math.round(m))+' متر':fa(Math.round(m/100)/10)+' کیلومتر';
+const dur=s=>s<3600?fa(Math.max(1,Math.round(s/60)))+' دقیقه':fa(Math.floor(s/3600))+' ساعت و '+fa(Math.round((s%3600)/60))+' دقیقه';
+const MODES=[['auto','🧭','خودکار'],['car','🚗','خودرو'],['moto','🏍️','موتور'],['bike','🚲','دوچرخه'],['foot','🚶','پیاده'],['net','🚐','شبکه‌ی لایه‌ها'],['line','✈️','هوایی']];
+const st=document.createElement('style');st.textContent=`
+#gmTop{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:1190;background:#fff;color:#111;border-radius:14px;box-shadow:0 4px 18px #0004;padding:6px 14px;display:none;direction:rtl}
+body.gmRt #gmTop{display:block}body.gmRt #top{display:none!important}
+#gmTop .r{display:flex;align-items:center;gap:10px;min-height:48px}#gmTop .r+.r{border-top:1px solid #e3e3e3}
+#gmTop .t{flex:1;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gmTop .c{background:none;border:0;color:#1a6fd6;font:inherit;font-size:14px;cursor:pointer;padding:8px 4px}
+#gmTop .dt{width:16px;height:16px;border-radius:50%;flex:none}#gmTop .sw{position:absolute;left:8px;top:50%;transform:translateY(-50%);background:#fff;border:0;font-size:22px;color:#444;cursor:pointer;padding:6px}
+#gmTop .r .c{margin-left:34px}
+#gmBox{margin-bottom:8px}#gmModes{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px}
+#gmModes button{flex:1 0 74px;min-height:76px;border-radius:12px;border:2px solid transparent;background:#f1f3f4;color:#444;font:inherit;font-size:15px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#gmModes button .i{font-size:24px}#gmModes button.on{border-color:#1a6fd6;background:#e8f0fe;color:#1a6fd6;font-weight:700}
+#gmSum{padding:4px 2px}#gmVia{font-size:18px;font-weight:700;line-height:1.7}#gmDD{font-size:20px;margin:4px 0}#gmDD b{font-weight:600}#gmDD .s{color:#999;margin:0 8px}
+#gmAct{display:flex;gap:10px;margin-top:8px}#gmAct button{flex:1;min-height:52px;border-radius:28px;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+#gmGo{border:0;background:#1a6fd6;color:#fff;flex:1.2!important}#gmRev{border:1.5px solid #c8c8c8;background:#fff;color:#222}
+#gmBub{width:max-content;background:#8e44ff;color:#fff;font:700 16px sans-serif;border-radius:6px;padding:4px 12px;white-space:nowrap;position:relative;box-shadow:0 2px 6px #0005;direction:rtl}
+#gmBub:after{content:'';position:absolute;left:14px;bottom:-9px;border:6px solid transparent;border-top:9px solid #8e44ff;border-bottom:0}
+#gmNav{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:1190;background:#1a6fd6;color:#fff;border-radius:14px;box-shadow:0 4px 18px #0005;padding:10px 14px;display:none;direction:rtl;align-items:center;gap:10px}
+#gmNav.on{display:flex}#gmNav .m{flex:1;font-size:19px;font-weight:700;line-height:1.6}#gmNav .m small{display:block;font-size:13px;font-weight:400;opacity:.9}#gmNav button{border:0;border-radius:20px;padding:10px 16px;font:inherit;font-weight:700;background:#fff;color:#1a6fd6;cursor:pointer}
+#gmChoose{position:fixed;inset:0;z-index:99998;background:#0007;display:flex;align-items:flex-end;justify-content:center;direction:rtl}
+#gmChoose>div{background:#fff;color:#111;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:14px;display:grid;gap:8px}
+#gmChoose button{min-height:50px;border-radius:12px;border:1px solid #d0d7de;background:#f6f8fa;font:inherit;font-size:16px;cursor:pointer}`;document.head.appendChild(st);
+/* کادر بالا */
+const top=document.createElement('div');top.id='gmTop';top.innerHTML='<div class="r"><span class="dt" style="background:#fff;border:4px solid #1a6fd6;box-sizing:border-box"></span><span class="t" id="gmA"></span><button class="c" id="gmCA">تغییر مبدأ</button></div><div class="r"><span class="dt" style="background:#d93025;border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:14px;height:14px"></span><span class="t" id="gmB"></span><button class="c" id="gmCB">تغییر مقصد</button></div><button class="sw" id="gmSw" aria-label="جابه‌جایی مبدأ و مقصد">⇅</button>';
+document.body.appendChild(top);
+const nav=document.createElement('div');nav.id='gmNav';nav.innerHTML='<div class="m"><span id="gmNT"></span><small id="gmNS"></small></div><button id="gmNX">پایان</button>';document.body.appendChild(nav);
+/* کادر پایین */
+const box=document.createElement('div');box.id='gmBox';
+box.innerHTML='<div id="gmModes" role="tablist">'+MODES.map(m=>'<button type="button" data-m="'+m[0]+'" role="tab"><span class="i">'+m[1]+'</span><span>'+m[2]+'</span></button>').join('')+'</div><div id="gmSum"><div id="gmVia" style="color:#666;font-size:15px;font-weight:400">مبدأ و مقصد را انتخاب کنید.</div><div id="gmDD"></div><div id="gmWn" style="font-size:12px;color:#a5281b"></div></div><div id="gmAct"><button type="button" id="gmGo" disabled>▲ بزن بریم</button><button type="button" id="gmRev" disabled>◀▶ مرور مسیر</button></div>';
+const h3=sh.querySelector('.shd')||sh.querySelector('h3');h3.insertAdjacentElement('afterend',box);
+/* کنترل‌های قدیمی زیر «گزینه‌های بیشتر» (هیچ قابلیتی حذف نشده) */
+const det=document.createElement('details');det.id='gmMore';det.innerHTML='<summary style="cursor:pointer;padding:8px 0;color:#555">گزینه‌های بیشتر (ذخیره‌ی مسیر، انیمیشن، جزئیات روش)</summary>';
+[...sh.children].forEach(c=>{if(c!==h3&&c!==box)det.appendChild(c)});sh.appendChild(det);
+/* برچسب‌ها */
+const MP=()=>typeof myPos!=='undefined'?myPos:null;
+const lbl={A:null,B:null};
+const key=l=>l?l.lat.toFixed(5)+','+l.lng.toFixed(5):'';
+const tag=(w,t)=>{if(rt[w])lbl[w]={k:key(rt[w]),t}};
+const oFF=rtFromFeature;rtFromFeature=function(w,f,o){const r=oFF.apply(this,arguments);try{const p=f.properties||{};tag(w,p['نام']||p.name||p.Name||'عارضه‌ی انتخاب‌شده')}catch(e){}return r};
+const name=w=>{const p=rt[w];if(!p)return w==='A'?'مبدأ را انتخاب کنید':'مقصد را انتخاب کنید';
+ if(MP()&&hav(p.lng,p.lat,MP()[1],MP()[0])<20)return'مکان فعلی';
+ if(lbl[w]&&lbl[w].k===key(p))return lbl[w].t;return'نقطه‌ی روی نقشه ('+fa(+p.lat.toFixed(4))+'، '+fa(+p.lng.toFixed(4))+')'};
+function refresh(){document.getElementById('gmA').textContent=name('A');document.getElementById('gmB').textContent=name('B');
+ const m=$('rtMode').value;box.querySelectorAll('#gmModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
+/* انتخاب‌گر */
+function choose(w){const o=document.createElement('div');o.id='gmChoose';const nm=w==='A'?'مبدأ':'مقصد';
+ o.innerHTML='<div><b>'+nm+' را چگونه تعیین کنید؟</b><button data-a="map">📍 انتخاب روی نقشه</button><button data-a="se">🔍 از نتیجه‌ی جستجو</button>'+(w==='A'?'<button data-a="me">🎯 موقعیت من</button>':'')+'<button data-a="x">انصراف</button></div>';
+ document.body.appendChild(o);o.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a&&e.target!==o)return;o.remove();if(!a||a==='x')return;
+  if(a==='map'){$('rt'+w).onclick();sh.classList.add('peek');}else if(a==='se')$('rt'+w+'S').onclick();else if(a==='me')$('rtMe').onclick()}}
+document.getElementById('gmCA').onclick=()=>choose('A');document.getElementById('gmCB').onclick=()=>choose('B');
+document.getElementById('gmSw').onclick=()=>{$('rtSwap').onclick();const t=lbl.A;lbl.A=lbl.B;lbl.B=t;setTimeout(refresh,50)};
+box.querySelector('#gmModes').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('rtMode').value=b.dataset.m;refresh();if(rt.A&&rt.B)rtCalc()};
+/* ثبت نقطه روی نقشه: برچسب پاک می‌شود */
+const oSet=rtSet;rtSet=function(w,ll){const r=oSet.apply(this,arguments);refresh();return r};
+/* نمایش نتیجه */
+let bub=null;const dropB=()=>{if(bub){try{rtG.removeLayer(bub)}catch(e){}bub=null}};
+const oDrop=rtDrop;rtDrop=function(){dropB();return oDrop.apply(this,arguments)};
+const oShow=rtShow;rtShow=function(res,notes){oShow.apply(this,arguments);try{render(res)}catch(e){console.error(e)}};
+function render(res){const k=res.kind,s=RT_ST[k]||RT_ST.car;
+ if(rt.cas&&!s.dash){rt.cas.setStyle({color:'#1d0a3a',weight:s.w+5,opacity:.95})}
+ if(rt.line&&!s.dash&&(k==='car'||k==='moto'))rt.line.setStyle({color:'#9b59ff'});
+ const via=res.via&&res.via.length?'از '+res.via.map(E).join(' - '):'از '+E(name('A'))+' به '+E(name('B'));
+ document.getElementById('gmVia').style.cssText='';document.getElementById('gmVia').innerHTML=via;
+ document.getElementById('gmDD').innerHTML=s.ico+' '+(res.dur?'<b>'+dur(res.dur)+'</b><span class="s">|</span>':'')+'<b>'+dist(res.len)+'</b>'+(res.dur?'':' <small style="font-size:13px;color:#777">(زمان برای این روش محاسبه نمی‌شود)</small>');
+ document.getElementById('gmWn').innerHTML=(res.warn?E(res.warn)+'<br>':'')+(res.dur&&!res.traffic?'<span style="color:#777">زمان تقریبی، بدون ترافیک</span>':'');
+ document.getElementById('gmGo').disabled=false;document.getElementById('gmRev').disabled=false;
+ dropB();if(res.dur&&res.coords.length>1){let tot=0;const c=res.coords;for(let i=1;i<c.length;i++)tot+=hav(c[i-1][0],c[i-1][1],c[i][0],c[i][1]);let a=0,p=c[0];for(let i=1;i<c.length;i++){const d=hav(c[i-1][0],c[i-1][1],c[i][0],c[i][1]);if(a+d>=tot*.45){p=c[i];break}a+=d}
+  bub=L.marker([p[1],p[0]],{interactive:false,keyboard:false,zIndexOffset:1200,icon:L.divIcon({className:'',html:'<div id="gmBub">'+dur(res.dur)+'</div>',iconSize:[0,0],iconAnchor:[-6,38]})}).addTo(rtG)}
+ refresh()}
+const oClr=rtClear;rtClear=function(){const r=oClr.apply(this,arguments);dropB();lbl.A=lbl.B=null;document.getElementById('gmVia').textContent='مبدأ و مقصد را انتخاب کنید.';document.getElementById('gmDD').innerHTML='';document.getElementById('gmGo').disabled=true;document.getElementById('gmRev').disabled=true;refresh();return r};
+const oCalc=rtCalc;rtCalc=function(){document.getElementById('gmVia').textContent='در حال مسیریابی ...';document.getElementById('gmDD').innerHTML='';return oCalc.apply(this,arguments)};
+$('rtGo').onclick=()=>rtCalc();
+document.getElementById('gmRev').onclick=()=>{if(rt.res){rtShow(rt.res,[])}};
+/* بزن بریم */
+let nt=0;const navStop=()=>{clearInterval(nt);nt=0;nav.classList.remove('on')};
+function navTick(){const r=rt.res;if(!r||!MP())return;
+ const line=turf.lineString(r.coords),pt=turf.point([myPos[1],myPos[0]]);
+ const np=turf.nearestPointOnLine(line,pt,{units:'meters'}),off=np.properties.dist;
+ const rest=turf.length(turf.lineSlice(np,turf.point(r.coords[r.coords.length-1]),line),{units:'meters'}),el=r.dur?r.dur*rest/Math.max(1,r.len):0;
+ document.getElementById('gmNT').textContent='مانده: '+dist(rest)+(el?' — حدود '+dur(el):'');
+ document.getElementById('gmNS').textContent=off>60?'از مسیر دور شده‌اید ('+dist(off)+')؛ برای مسیر تازه، مبدأ را «موقعیت من» بگذارید':'در مسیر هستید';
+ if(rest<30){navStop();toast('به مقصد رسیدید',6000);return}
+ map.setView([MP()[0],MP()[1]],Math.max(map.getZoom(),17),{animate:true})}
+document.getElementById('gmGo').onclick=()=>{if(!rt.res)return;if(!MP())return toast('ابتدا «موقعیت من» را روشن کنید تا مسیر دنبال شود',5000);
+ try{rtAnimStop()}catch(e){}sh.classList.remove('show','peek');document.body.classList.remove('gmRt');nav.classList.add('on');navTick();clearInterval(nt);nt=setInterval(navTick,1500)};
+document.getElementById('gmNX').onclick=navStop;
+/* نمایش/پنهان کادر بالا همراه برگه */
+const sync=()=>{const on=sh.classList.contains('show');document.body.classList.toggle('gmRt',on);if(on){navStop();refresh()}};
+new MutationObserver(sync).observe(sh,{attributes:true,attributeFilter:['class']});sync();
+window.gnRoute={name,refresh};
+})();
+</script>
+
 </body>
 </html>
