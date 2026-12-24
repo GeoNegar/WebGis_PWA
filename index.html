@@ -6,7 +6,7 @@
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.09-r20';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.09-r24';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
 const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1617,7 +1617,7 @@ button:disabled{opacity:.55}
 <script src="mbtiles.js"></script>
 <script>
 /* پروفایل امن: false = هیچ درخواستی به منابع عمومی اینترنت ارسال نمی‌شود (نقشه فقط MBTiles یا سرور کاشی داخلی) */
-const GN_ONLINE=false;
+const GN_ONLINE=(()=>{try{return localStorage.getItem('gn_net')!=='off'}catch(e){return true}})();
 const GN_PUBHOST=/(^|\.)(openstreetmap\.org|openstreetmap\.de|arcgisonline\.com|opentopomap\.org|google\.com|googleapis\.com|gstatic\.com|cartocdn\.com|neshan\.org|project-osrm\.org)(:|\/|$)/i;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1822,7 +1822,7 @@ function mbEnsure(){
  if(out)mbFit();else mbRedraw()}
 /* وقتی اینترنت قطع است و MBTiles آماده است: نقشه‌های آنلاین موقتاً کنار می‌روند و MBTiles بلافاصله نمایش داده می‌شود؛ با برگشت اینترنت نقشه‌ی قبلی برمی‌گردد */
 function mbAuto(){
- const off=!navigator.onLine;
+ const off=!navigator.onLine||!GN_ONLINE||!!window.__gnHold;
  if(MBL.mb&&MBL.layer&&off){
   baseList.forEach(d=>{const l=baseL[d.id];if(l&&map.hasLayer(l)){map.removeLayer(l);if(!MBL.hid.includes(d.id))MBL.hid.push(d.id)}});
   if(!map.hasLayer(MBL.layer)){MBL.layer.addTo(map);MBL.autoOn=true}
@@ -2179,6 +2179,117 @@ const DB={db:null,
  st(sn,m,f){return new Promise(r=>{try{const q=f(DB.db.transaction(sn,m).objectStore(sn));q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})},
  run(m,f){return new Promise(r=>{try{const q=f(DB.db.transaction('layers',m).objectStore('layers'));q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})},
  put(o){return DB.run('readwrite',st=>st.put(o))},del(id){return DB.run('readwrite',st=>st.delete(id))},clear(){return DB.run('readwrite',st=>st.clear())},all(){return DB.run('readonly',st=>st.getAll()).then(x=>x||[])},impactPut(o){return DB.st('impactRuns','readwrite',st=>st.put(o))},impactGetAll(){return DB.st('impactRuns','readonly',st=>st.getAll()).then(x=>x||[])},impactGet(id){return DB.st('impactRuns','readonly',st=>st.get(id))},impactDel(id){return DB.st('impactRuns','readwrite',st=>st.delete(id))}};
+/* GN-SEC: قفل برنامه + قفل خودکار + رمزنگاری AES-256-GCM لایه‌های ذخیره‌شده + پشتیبان رمزنگاری‌شده + گزارش رویدادها */
+const GNSEC=(()=>{
+ const te=new TextEncoder(),td=new TextDecoder(),ITER=210000,MINPW=6;
+ const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},d:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+ const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+ const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+ const fa=s=>String(s).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+ let cfg=null;try{cfg=JSON.parse(LS.g('gn_sec')||'null')}catch(e){}
+ const saveCfg=()=>{if(cfg)LS.s('gn_sec',JSON.stringify(cfg));else LS.d('gn_sec')};
+ let key=null,unlocked=!(cfg&&cfg.h),waiters=[],hiddenAt=0,lastAct=Date.now(),geoW=0,lockedNow=false;
+ /* ---- گزارش رویدادها (بدون هیچ داده‌ی حساس؛ فقط نوع رویداد) ---- */
+ const LOGK='gn_evlog',LOGMAX=300;
+ const log=(e,d)=>{try{const a=JSON.parse(LS.g(LOGK)||'[]');a.push({t:new Date().toISOString(),e,d:d?String(d).slice(0,120):''});while(a.length>LOGMAX)a.shift();LS.s(LOGK,JSON.stringify(a))}catch(x){}};
+ const logs=()=>{try{return JSON.parse(LS.g(LOGK)||'[]')}catch(e){return[]}};
+ const EN={'lock':'قفل شد','unlock':'باز شد','unlock-fail':'رمز اشتباه','lockout':'قفل موقت پس از تلاش ناموفق','lock-on':'قفل فعال شد','lock-off':'قفل غیرفعال شد','pw-change':'رمز تغییر کرد','enc-on':'رمزنگاری فعال شد','enc-off':'رمزنگاری غیرفعال شد','bk-enc':'پشتیبان رمزنگاری‌شده ساخته شد','bk-restore':'بازیابی از پشتیبان رمزنگاری‌شده','bk-fail':'خطا در پشتیبان رمزنگاری‌شده','layer-add':'لایه افزوده شد','js-error':'خطای برنامه','net':'تغییر حالت شبکه','log-clear':'گزارش پاک شد'};
+ addEventListener('error',e=>{log('js-error',(e.message||'').slice(0,100))});
+ addEventListener('unhandledrejection',e=>{log('js-error',String(e.reason&&e.reason.message||e.reason||'').slice(0,100))});
+ /* ---- رمز ---- */
+ async function pbk(pw,salt,bits){const k=await crypto.subtle.importKey('raw',te.encode(String(pw).normalize('NFC')),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:ITER},k,bits))}
+ async function aesKey(pw,salt){const raw=await pbk(pw,salt,256);return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])}
+ const same=(a,b)=>{if(a.length!==b.length)return false;let r=0;for(let i=0;i<a.length;i++)r|=a[i]^b[i];return r===0};
+ async function verify(pw){if(!cfg||!cfg.h)return false;return same(await pbk(pw,unb64(cfg.s),256),unb64(cfg.h))}
+ async function encJSON(k,obj){const iv=rnd(12),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(JSON.stringify(obj)));return{iv,ct}}
+ async function decRec(r){const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},key,r.ct);return JSON.parse(td.decode(p))}
+ const ready=()=>unlocked&&(key||!(cfg&&cfg.enc))?Promise.resolve():new Promise(r=>waiters.push(r));
+ const flush=()=>{const w=waiters;waiters=[];w.forEach(f=>f())};
+ /* ---- لایه‌ی ذخیره‌سازی ---- */
+ const _put=DB.put.bind(DB),_all=DB.all.bind(DB);
+ DB.put=async o=>{if(cfg&&cfg.enc){await ready();const e=await encJSON(key,o);return _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}return _put(o)};
+ DB.all=async()=>{const r=await _all();if(!r.some(x=>x&&x._e))return r;await ready();const out=[];for(const x of r){if(x&&x._e){try{out.push(await decRec(x))}catch(e){log('js-error','decrypt-fail');throw new Error('رمزگشایی ناموفق — داده یا رمز خراب است')}}else out.push(x)}return out};
+ async function reEncryptAll(newKey,plainAfter){const recs=await DB.all();/* decrypted via current key */
+  for(const o of recs){if(plainAfter)await _put(o);else{const e=await encJSON(newKey,o);await _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}}return recs.length}
+ /* ---- رابط قفل ---- */
+ const css=document.createElement('style');css.textContent='#gnSecLock{position:fixed;inset:0;z-index:2147483100;background:#14181d;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl;font-family:inherit}#gnSecLock .c{background:#fff;color:#222;width:100%;max-width:380px;border-radius:20px;padding:24px 20px;text-align:center;box-sizing:border-box}#gnSecLock h2{margin:0 0 6px;font-size:22px;color:#1f6f5c}#gnSecLock p{margin:6px 0 14px;font-size:14px;color:#556;line-height:1.9}#gnSecLock input,.gnsm input,.gnsm select{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:12px;border:1px solid #cfd9d3;border-radius:12px;margin:5px 0}#gnSecLock button,.gnsm button{width:100%;min-height:48px;border:0;border-radius:24px;background:#1f6f5c;color:#fff;font:inherit;font-size:16px;font-weight:700;margin-top:8px}.gnsm button.g{background:#e8f1ee;color:#1f6f5c}.gnsm button.r{background:#fdeceb;color:#a5281b}#gnSecLock .e{color:#a5281b;font-size:13px;min-height:20px;margin-top:6px}.gnsm{position:fixed;inset:0;z-index:2147482500;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;direction:rtl}.gnsm .c{background:#fff;color:#222;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box;font-size:14px;line-height:1.9}.gnsm h3{margin:0 0 6px;font-size:18px}.gnsm .s{border-top:1px solid #e3e8e5;margin-top:12px;padding-top:10px}.gnsm .w{background:#fff6e0;border:1px solid #f0d58a;border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}.gnsm .lg{font-size:12px;direction:ltr;text-align:left;max-height:180px;overflow:auto;background:#f4f6f5;border-radius:8px;padding:6px;white-space:pre-wrap}html[data-theme=dark] .gnsm .c{background:#23272e;color:#e8eaed}html[data-theme=dark] .gnsm input,html[data-theme=dark] .gnsm select{background:#2d3139;color:#e8eaed;border-color:#3a3f4a}html[data-theme=dark] .gnsm .lg{background:#1b1f25}html[data-theme=dark] .gnsm button.g{background:#2d3139;color:#9fe0c8}';
+ document.head.appendChild(css);
+ const fails=()=>{try{return JSON.parse(LS.g('gn_sec_f')||'{}')}catch(e){return{}}};
+ function showLock(){if(document.getElementById('gnSecLock'))return;lockedNow=true;unlocked=false;key=cfg&&cfg.enc?key:key;
+  const o=document.createElement('div');o.id='gnSecLock';
+  o.innerHTML='<div class="c"><h2>🔒 ژئونگار قفل است</h2><p>برای ادامه، رمز قفل برنامه را وارد کنید.</p><input type="password" id="gnSecPw" autocomplete="current-password" placeholder="رمز قفل"><div class="e" id="gnSecE"></div><button type="button" id="gnSecGo">باز کردن</button></div>';
+  document.documentElement.appendChild(o);const pw=o.querySelector('#gnSecPw'),e=o.querySelector('#gnSecE'),go=o.querySelector('#gnSecGo');
+  let tmr=0;const tick=()=>{const f=fails(),w=(f.until||0)-Date.now();if(w>0){go.disabled=true;e.textContent='تلاش‌های ناموفق زیاد بود؛ '+fa(Math.ceil(w/1000))+' ثانیه صبر کنید';tmr=setTimeout(tick,1000)}else{go.disabled=false;if(/صبر/.test(e.textContent))e.textContent=''}};tick();
+  const run=async()=>{if(go.disabled||!pw.value)return;go.disabled=true;e.textContent='در حال بررسی…';let ok=false;try{ok=await verify(pw.value)}catch(x){}
+   if(ok){if(cfg.enc){try{key=await aesKey(pw.value,unb64(cfg.es))}catch(x){}}LS.d('gn_sec_f');unlocked=true;lockedNow=false;lastAct=Date.now();o.remove();log('unlock');flush();return}
+   const f=fails();f.n=(f.n||0)+1;log('unlock-fail','#'+f.n);if(f.n>=5){f.until=Date.now()+Math.min(30000*Math.pow(2,f.n-5),3600000);log('lockout')}LS.s('gn_sec_f',JSON.stringify(f));pw.value='';e.textContent='رمز اشتباه است';go.disabled=false;clearTimeout(tmr);tick()};
+  go.onclick=run;pw.onkeydown=ev=>{if(ev.key==='Enter')run()};setTimeout(()=>pw.focus(),50)}
+ function lockNow(why){if(!(cfg&&cfg.h)||lockedNow)return;log('lock',why||'');showLock()}
+ /* قفل خودکار */
+ const autoMin=()=>cfg&&cfg.h?(typeof cfg.auto==='number'?cfg.auto:5):-1;
+ ['pointerdown','keydown','touchstart','wheel'].forEach(t=>addEventListener(t,()=>{lastAct=Date.now()},{passive:true,capture:true}));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();if(autoMin()===0)lockNow('background')}else if(hiddenAt){const a=autoMin();if(a>0&&Date.now()-hiddenAt>=a*60000)lockNow('background-timeout');hiddenAt=0}});
+ try{const g=navigator.geolocation;if(g&&g.watchPosition){const w=g.watchPosition.bind(g),c=g.clearWatch.bind(g);g.watchPosition=function(){geoW++;return w.apply(null,arguments)};g.clearWatch=function(i){geoW=Math.max(0,geoW-1);return c(i)}}}catch(e){}
+ setInterval(()=>{const a=autoMin();if(a>0&&!lockedNow&&!document.hidden&&geoW===0&&Date.now()-lastAct>=a*60000)lockNow('idle')},5000);
+ if(cfg&&cfg.h){if(document.body)showLock();else document.addEventListener('DOMContentLoaded',showLock)}
+ /* ---- پشتیبان رمزنگاری‌شده ---- */
+ const MAGIC=te.encode('GNBAK1\0\0');
+ async function encBlob(blob,pw){const salt=rnd(16),iv=rnd(12),k=await aesKey(pw,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,await blob.arrayBuffer()));return new Blob([MAGIC,salt,iv,ct],{type:'application/octet-stream'})}
+ async function decFile(file,pw){const u=new Uint8Array(await file.arrayBuffer());if(u.length<40||td.decode(u.subarray(0,6))!=='GNBAK1')throw new Error('این فایل، پشتیبان رمزنگاری‌شده‌ی ژئونگار نیست');const k=await aesKey(pw,u.subarray(8,24));try{return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(24,36)},k,u.subarray(36)))}catch(e){throw new Error('رمز اشتباه است یا فایل خراب شده است')}}
+ let bkPw=null;const _sb=saveBlob;
+ saveBlob=async function(fn,blob,types,share){if(bkPw){const pw=bkPw;bkPw=null;try{const eb=await encBlob(blob,pw);log('bk-enc');return _sb(fn.replace(/\.json$/,'')+'.gnbak',eb,['application/octet-stream'],share)}catch(e){log('bk-fail');throw e}}return _sb(fn,blob,types,share)};
+ const _al=addLayer;addLayer=function(name,geo){try{log('layer-add',(geo&&geo.features?geo.features.length:'?')+' feature')}catch(e){}return _al.apply(this,arguments)};
+ /* ---- پنجره‌ی تنظیمات امنیت ---- */
+ const q=(r,s)=>r.querySelector(s);
+ function modal(html){const m=document.createElement('div');m.className='gnsm';m.innerHTML='<div class="c">'+html+'</div>';m.addEventListener('click',e=>{if(e.target===m)m.remove()});document.documentElement.appendChild(m);return m}
+ const msg=(m,t,ok)=>{const e=q(m,'.msg');if(e){e.textContent=t;e.style.color=ok?'#1b6b34':'#a5281b'}};
+ function openUI(){const old=document.querySelector('.gnsm');if(old)old.remove();
+  const on=!!(cfg&&cfg.h),en=!!(cfg&&cfg.enc);
+  let h='<h3>🔒 امنیت داده‌ها</h3><div class="msg" style="min-height:22px;font-weight:700"></div>';
+  if(!on){h+='<div>یک رمز برای قفل برنامه تعیین کنید. این رمز فقط روی همین گوشی است.</div><input type="password" id="gs_sP1" placeholder="رمز جدید (حداقل ۶ نویسه)" autocomplete="new-password"><input type="password" id="gs_sP2" placeholder="تکرار رمز" autocomplete="new-password"><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="gs_sEnc" style="width:22px;height:22px;margin:4px 0 0"> <span>رمزنگاری لایه‌های ذخیره‌شده روی گوشی (AES-256)</span></label><div class="w">⚠ رمز قابل بازیابی نیست. اگر رمز را فراموش کنید، دادهٔ رمزنگاری‌شده برای همیشه از دست می‌رود. حتماً پشتیبان رمزنگاری‌شده بگیرید.</div><button type="button" id="gs_sOn">فعال‌سازی قفل</button>'}
+  else{h+='<div>قفل برنامه <b>فعال</b> است'+(en?' و داده‌های ذخیره‌شده <b>رمزنگاری</b> شده‌اند.':'.')+'</div><label>قفل خودکار<select id="gs_sAuto"><option value="0">هنگام خروج از برنامه</option><option value="1">پس از ۱ دقیقه</option><option value="5">پس از ۵ دقیقه</option><option value="15">پس از ۱۵ دقیقه</option><option value="-1">هرگز (فقط با راه‌اندازی دوباره)</option></select></label><div style="font-size:12px;color:#667">در حال استفاده از GPS/مسیریابی، قفل بر اثر بی‌حرکتی فعال نمی‌شود.</div><button type="button" id="gs_sNow" class="g">قفل کن</button>'+
+   '<div class="s"><b>تغییر رمز</b><input type="password" id="gs_sOld" placeholder="رمز فعلی" autocomplete="current-password"><input type="password" id="gs_sN1" placeholder="رمز جدید" autocomplete="new-password"><input type="password" id="gs_sN2" placeholder="تکرار رمز جدید" autocomplete="new-password"><button type="button" id="gs_sChg" class="g">تغییر رمز</button></div>'+
+   '<div class="s"><b>رمزنگاری داده‌های ذخیره‌شده</b><div style="font-size:13px;color:#556">'+(en?'فعال است.':'غیرفعال است.')+'</div><input type="password" id="gs_sEp" placeholder="رمز فعلی برای تأیید" autocomplete="current-password"><button type="button" id="gs_sEt" class="'+(en?'r':'g')+'">'+(en?'غیرفعال کردن رمزنگاری':'فعال کردن رمزنگاری')+'</button></div>'+
+   '<div class="s"><b>غیرفعال کردن قفل</b><input type="password" id="gs_sDp" placeholder="رمز فعلی" autocomplete="current-password"><button type="button" id="gs_sOff" class="r">حذف قفل</button></div>'}
+  h+='<div class="s"><b>پشتیبان رمزنگاری‌شده (.gnbak)</b><div style="font-size:13px;color:#556">همهٔ لایه‌ها و عکس‌ها در یک فایل با رمز جداگانه (AES-256).</div><input type="password" id="gs_bP" placeholder="رمز فایل پشتیبان (حداقل ۶ نویسه)" autocomplete="new-password"><button type="button" id="gs_bMk" class="g">ساخت پشتیبان رمزنگاری‌شده</button><button type="button" id="gs_bRs" class="g">بازیابی از فایل .gnbak</button><input type="file" id="gs_bFile" accept=".gnbak,application/octet-stream" hidden></div>';
+  h+='<div class="s"><b>گزارش رویدادهای امنیتی</b><div class="lg" id="gs_sLg"></div><button type="button" id="gs_sLx" class="g">ذخیره‌ی گزارش (متن)</button><button type="button" id="gs_sLc" class="g">پاک کردن گزارش</button></div><button type="button" id="gs_sCl">بستن</button>';
+  const m=modal(h);const $m=s=>q(m,s);
+  const renderLog=()=>{const a=logs().slice(-40).reverse();$m('#gs_sLg').textContent=a.length?a.map(x=>new Date(x.t).toLocaleString('fa-IR')+'  '+(EN[x.e]||x.e)+(x.d?' ('+x.d+')':'')).join('\n'):'رویدادی ثبت نشده است.'};renderLog();
+  $m('#gs_sCl').onclick=()=>m.remove();
+  if($m('#gs_sAuto')){$m('#gs_sAuto').value=String(autoMin());$m('#gs_sAuto').onchange=e=>{cfg.auto=+e.target.value;saveCfg();msg(m,'ذخیره شد',1)}}
+  const chkNew=(a,b)=>{if(!a||a.length<MINPW)return'رمز باید حداقل '+fa(MINPW)+' نویسه باشد';if(a!==b)return'تکرار رمز یکسان نیست';return''};
+  const busy=(b,f)=>async()=>{b.disabled=true;try{await f()}catch(e){msg(m,e.message||'خطا')}b.disabled=false};
+  if($m('#gs_sOn'))$m('#gs_sOn').onclick=busy($m('#gs_sOn'),async()=>{const p=$m('#gs_sP1').value,er=chkNew(p,$m('#gs_sP2').value);if(er)return msg(m,er);msg(m,'در حال فعال‌سازی…',1);
+   const s=rnd(16),h=await pbk(p,s,256);const wantEnc=$m('#gs_sEnc').checked;let c2={s:b64(s),h:b64(h),i:ITER,auto:5,enc:false};
+   if(wantEnc){c2.es=b64(rnd(16));key=await aesKey(p,unb64(c2.es))}
+   cfg=c2;if(wantEnc){const recs=await _all();for(const o of recs){const e=await encJSON(key,o);await _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}cfg.enc=true;log('enc-on')}
+   saveCfg();unlocked=true;log('lock-on');openUI();msg(document.querySelector('.gnsm'),'قفل فعال شد',1)});
+  if($m('#gs_sNow'))$m('#gs_sNow').onclick=()=>{m.remove();lockNow('manual')};
+  if($m('#gs_sChg'))$m('#gs_sChg').onclick=busy($m('#gs_sChg'),async()=>{if(!await verify($m('#gs_sOld').value))return msg(m,'رمز فعلی اشتباه است');const er=chkNew($m('#gs_sN1').value,$m('#gs_sN2').value);if(er)return msg(m,er);msg(m,'در حال تغییر…',1);
+   const np=$m('#gs_sN1').value,s=rnd(16),h=await pbk(np,s,256);let nk=null,es=null;
+   if(cfg.enc){es=rnd(16);nk=await aesKey(np,es);const recs=await DB.all();for(const o of recs){const e=await encJSON(nk,o);await _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}key=nk;cfg.es=b64(es)}
+   cfg.s=b64(s);cfg.h=b64(h);saveCfg();log('pw-change');openUI();msg(document.querySelector('.gnsm'),'رمز تغییر کرد',1)});
+  if($m('#gs_sEt'))$m('#gs_sEt').onclick=busy($m('#gs_sEt'),async()=>{const p=$m('#gs_sEp').value;if(!await verify(p))return msg(m,'رمز فعلی اشتباه است');msg(m,'در حال انجام…',1);
+   if(cfg.enc){const recs=await DB.all();cfg.enc=false;saveCfg();for(const o of recs)await _put(o);log('enc-off')}
+   else{cfg.es=b64(rnd(16));key=await aesKey(p,unb64(cfg.es));const recs=await _all();for(const o of recs){const e=await encJSON(key,o);await _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}cfg.enc=true;saveCfg();log('enc-on')}
+   openUI();msg(document.querySelector('.gnsm'),'انجام شد',1)});
+  if($m('#gs_sOff'))$m('#gs_sOff').onclick=busy($m('#gs_sOff'),async()=>{const p=$m('#gs_sDp').value;if(!await verify(p))return msg(m,'رمز فعلی اشتباه است');
+   if(!await dlg('قفل حذف شود؟'+(cfg.enc?' داده‌ها هم از حالت رمزنگاری خارج می‌شوند.':'')))return;
+   if(cfg.enc){const recs=await DB.all();cfg.enc=false;saveCfg();for(const o of recs)await _put(o);log('enc-off')}
+   cfg=null;saveCfg();key=null;unlocked=true;log('lock-off');openUI();msg(document.querySelector('.gnsm'),'قفل حذف شد',1)});
+  $m('#gs_bMk').onclick=()=>{const p=$m('#gs_bP').value;if(!p||p.length<MINPW)return msg(m,'رمز پشتیبان باید حداقل '+fa(MINPW)+' نویسه باشد');bkPw=p;m.remove();const b=document.getElementById('bkMake');if(b&&b.onclick)b.onclick();else bkPw=null};
+  $m('#gs_bRs').onclick=()=>{const p=$m('#gs_bP').value;if(!p)return msg(m,'رمز فایل پشتیبان را وارد کنید');$m('#gs_bFile').value='';$m('#gs_bFile').click()};
+  $m('#gs_bFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{msg(m,'در حال رمزگشایی…',1);const txt=await decFile(f,$m('#gs_bP').value);const dt=new DataTransfer();dt.items.add(new File([txt],'restore.json',{type:'application/json'}));const inp=document.getElementById('bkFile');inp.files=dt.files;log('bk-restore');m.remove();inp.dispatchEvent(new Event('change'))}catch(er){log('bk-fail');msg(m,er.message)}};
+  $m('#gs_sLx').onclick=()=>{const t=logs().map(x=>x.t+'\t'+x.e+'\t'+x.d).join('\n');_sb('geonegar-security-log-'+Date.now()+'.txt',new Blob([t],{type:'text/plain'}),['text/plain'],false)};
+  $m('#gs_sLc').onclick=async()=>{if(!await dlg('گزارش رویدادها پاک شود؟'))return;LS.d(LOGK);log('log-clear');renderLog()}}
+ /* دکمه در تنظیمات */
+ function addBtn(){const s=document.getElementById('sSet');if(!s||document.getElementById('gnSecBtn'))return;const h=s.querySelector('.shd')||s.querySelector('h3');if(!h)return;
+  const d=document.createElement('div');d.id='gnSecBtn';d.style.cssText='margin:6px 0 10px';d.innerHTML='<button type="button" class="btn" style="width:100%;min-height:46px">🔒 امنیت داده‌ها (قفل، رمزنگاری، پشتیبان)</button>';h.insertAdjacentElement('afterend',d);d.firstChild.onclick=openUI}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addBtn);else addBtn();
+ return{log,logs,isLocked:()=>lockedNow,cfg:()=>cfg,openUI,lockNow,_ready:ready};
+})();
+
 function saveL(L_){FLT.delete(L_.id);if(L_.virt)return;DB.put({id:L_.id,name:L_.name,geo:L_.geo,color:L_.color,icon:L_.icon,on:L_.on,user:L_.user,noLab:!!L_.noLab,res:!!L_.res,sym:L_.sym||null,lab:L_.lab||null,fill:L_.fill!==false,dash:!!L_.dash,schema:L_.schema||null,newCols:L_.newCols||[],group:L_.group||null})}
 
 /* ---------- GeoPackage reader (pure JS SQLite parser, no WASM / no CDN) ---------- */
@@ -3737,13 +3848,90 @@ const isZoneF=f=>{const n=f&&f.properties&&f.properties['نوع'];return n==='م
 const ZONE_TYPES=['محدوده شناسایی','نقطه مبدأ','خط مبدأ','محدوده شمارش'];
 const isZoneRow=f=>{const n=f&&f.properties&&f.properties['نوع'];return ZONE_TYPES.includes(n)};
 function expGeo(L_,geo){if(!L_||!L_.res||!geo||!geo.features)return geo;return Object.assign({},geo,{features:geo.features.filter(f=>!isZoneRow(f))})}
+/* GN-BIGPTS: لایه‌ی نقطه‌ی سریع برای داده‌ی زیاد (نمایه‌ی شبکه‌ای + خوشه‌بندی + یک بوم) */
+const BIG_N=5000;
+const BigPts=L.Layer.extend({
+ initialize(L_){this.L_=L_;this._n=0;this._b=null},
+ addData(geo){this._build(geo);this._sched();return this},
+ clearLayers(){this._n=0;this._grid=null;this._cl=null;this._b=null;this._sched();return this},
+ getBounds(){return this._b?L.latLngBounds([this._b[1],this._b[0]],[this._b[3],this._b[2]]):L.latLngBounds([])},
+ _build(geo){
+  const L_=this.L_,fs=(geo&&geo.features)||[],lat=[],lng=[],fi=[],ci=[],pal=[],pm=new Map();
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  const add=(c,i,col)=>{if(!c||!isFinite(c[0])||!isFinite(c[1]))return;let k=pm.get(col);if(k==null){k=pal.length;pal.push(col);pm.set(col,k)}lng.push(c[0]);lat.push(c[1]);fi.push(i);ci.push(k);if(c[0]<x0)x0=c[0];if(c[0]>x1)x1=c[0];if(c[1]<y0)y0=c[1];if(c[1]>y1)y1=c[1]};
+  for(let i=0;i<fs.length;i++){const f=fs[i],g=f&&f.geometry;if(!g||symHidden(L_,f))continue;const col=symColor(L_,f)||L_.color;
+   if(g.type==='Point')add(g.coordinates,i,col);else if(g.type==='MultiPoint')g.coordinates.forEach(c=>add(c,i,col))}
+  const n=lat.length;this._n=n;this._fs=fs;this._lat=Float64Array.from(lat);this._lng=Float64Array.from(lng);this._fi=Int32Array.from(fi);this._ci=Uint16Array.from(ci);this._pal=pal;this._cl=null;
+  this._b=n?[x0,y0,x1,y1]:null;
+  if(!n){this._grid=null;return}
+  const G=Math.max(1,Math.min(512,Math.ceil(Math.sqrt(n/16)))),dx=(x1-x0)||1e-9,dy=(y1-y0)||1e-9,cnt=new Int32Array(G*G+1),cell=new Int32Array(n);
+  for(let i=0;i<n;i++){const cx=Math.min(G-1,((this._lng[i]-x0)/dx*G)|0),cy=Math.min(G-1,((this._lat[i]-y0)/dy*G)|0);const c=cy*G+cx;cell[i]=c;cnt[c+1]++}
+  for(let i=0;i<G*G;i++)cnt[i+1]+=cnt[i];
+  const pos=cnt.slice(0,G*G),items=new Int32Array(n);for(let i=0;i<n;i++)items[pos[cell[i]]++]=i;
+  this._grid={G,x0,y0,dx,dy,start:cnt,items}},
+ _query(w,s,e,n){ /* شاخص نقطه‌های داخل مستطیل */
+  const g=this._grid,out=[];if(!g)return out;const G=g.G;
+  const cx0=Math.max(0,Math.floor((w-g.x0)/g.dx*G)),cx1=Math.min(G-1,Math.floor((e-g.x0)/g.dx*G)),cy0=Math.max(0,Math.floor((s-g.y0)/g.dy*G)),cy1=Math.min(G-1,Math.floor((n-g.y0)/g.dy*G));
+  for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){const c=cy*G+cx;for(let k=g.start[c];k<g.start[c+1];k++){const i=g.items[k];if(this._lng[i]>=w&&this._lng[i]<=e&&this._lat[i]>=s&&this._lat[i]<=n)out.push(i)}}
+  return out},
+ onAdd(map){this._map=map;const c=this._cv=document.createElement('canvas');c.className='leaflet-zoom-animated';c.style.cssText='position:absolute;left:0;top:0;pointer-events:none';map.getPanes().overlayPane.appendChild(c);
+  map.on('move zoom moveend zoomend resize viewreset',this._sched,this);map.on('click',this._click,this);this._sched()},
+ onRemove(map){map.off('move zoom moveend zoomend resize viewreset',this._sched,this);map.off('click',this._click,this);if(this._cv)this._cv.remove();this._cv=null;cancelAnimationFrame(this._raf)},
+ _sched(){if(!this._cv||this._raf)return;this._raf=requestAnimationFrame(()=>{this._raf=0;this._draw()})},
+ _wp(lat,lng,z){const s=256*Math.pow(2,z),r=lat*Math.PI/180;return[(lng+180)/360*s,(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*s]},
+ _clusters(z){
+  if(this._cl&&this._cl.z===z)return this._cl.list;
+  const CS=52,m=new Map(),n=this._n;
+  for(let i=0;i<n;i++){const p=this._wp(this._lat[i],this._lng[i],z),k=Math.floor(p[0]/CS)*100003+Math.floor(p[1]/CS);let o=m.get(k);if(!o){o={x:0,y:0,c:0,i:i};m.set(k,o)}o.x+=p[0];o.y+=p[1];o.c++}
+  const list=[];m.forEach(o=>list.push({x:o.x/o.c,y:o.y/o.c,c:o.c,i:o.i}));this._cl={z,list};return list},
+ _draw(){
+  const map=this._map,cv=this._cv;if(!map||!cv)return;const sz=map.getSize(),dpr=Math.min(2,window.devicePixelRatio||1);
+  if(cv.width!==Math.round(sz.x*dpr)||cv.height!==Math.round(sz.y*dpr)){cv.width=Math.round(sz.x*dpr);cv.height=Math.round(sz.y*dpr);cv.style.width=sz.x+'px';cv.style.height=sz.y+'px'}
+  L.DomUtil.setPosition(cv,map.containerPointToLayerPoint([0,0]));
+  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,sz.x,sz.y);
+  this._vis=null;if(!this._n)return;
+  const L_=this.L_,b=map.getBounds().pad(.04),z=map.getZoom(),idx=this._query(b.getWest(),b.getSouth(),b.getEast(),b.getNorth());
+  const pb=map.getPixelBounds(),ox=pb.min.x,oy=pb.min.y,pw=map.getPixelOrigin();
+  const toScr=(lat,lng)=>{const p=this._wp(lat,lng,z);return[p[0]-ox,p[1]-oy]};
+  if(idx.length>4500){ /* خوشه‌بندی */
+   const list=this._clusters(z),col=L_.color,out=[];
+   ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+   for(const c of list){const x=c.x-ox,y=c.y-oy;if(x<-40||y<-40||x>sz.x+40||y>sz.y+40)continue;out.push({x,y,c:c.c,i:c.i});
+    if(c.c===1){ctx.beginPath();ctx.arc(x,y,6,0,6.2832);ctx.fillStyle=this._pal[this._ci[c.i]]||col;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();continue}
+    const r=Math.min(26,10+Math.log2(c.c)*2.2);ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fillStyle=col;ctx.globalAlpha=.88;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke();
+    ctx.fillStyle='#fff';ctx.fillText(c.c>=1000?(c.c/1000).toFixed(c.c>=10000?0:1)+'k':String(c.c),x,y)}
+   this._vis={mode:'c',out};return}
+  const icon=L_.icon,out=new Array(idx.length);
+  if(icon==='circle'){
+   const by=new Map();for(let k=0;k<idx.length;k++){const i=idx[k],p=toScr(this._lat[i],this._lng[i]);out[k]={x:p[0],y:p[1],i};let a=by.get(this._ci[i]);if(!a){a=[];by.set(this._ci[i],a)}a.push(p)}
+   ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.globalAlpha=.95;
+   by.forEach((arr,ck)=>{ctx.beginPath();for(const p of arr){ctx.moveTo(p[0]+7,p[1]);ctx.arc(p[0],p[1],7,0,6.2832)}ctx.fillStyle=this._pal[ck];ctx.fill();ctx.stroke()});ctx.globalAlpha=1;
+  }else{
+   const path=icP2D(icon),anch=!!((ICONS[icon]||[])[2]);
+   for(let k=0;k<idx.length;k++){const i=idx[k],p=toScr(this._lat[i],this._lng[i]);out[k]={x:p[0],y:p[1],i};
+    ctx.save();ctx.translate(p[0],p[1]);ctx.translate(-13,-(anch?25:13));ctx.scale(26/24,26/24);ctx.lineJoin='round';ctx.fillStyle=this._pal[this._ci[i]];ctx.fill(path);ctx.lineWidth=3.4;ctx.strokeStyle='rgba(0,0,0,.35)';ctx.stroke(path);ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke(path);
+    if(icon==='pin'){ctx.fillStyle='#fff';ctx.fill(icP2D('pinDot'))}ctx.restore()}}
+  this._vis={mode:'p',out}},
+ _proxy(i){const L_=this.L_,f=this._fs[this._fi[i]],me=this;return{feature:f,_wgFeature:f,_pp:null,getPopup(){return this._pp},bindPopup(fn){this._pp=fn;return this},openPopup(ll){L.popup({offset:[0,-6]}).setLatLng(ll||L.latLng(me._lat[i],me._lng[i])).setContent(typeof this._pp==='function'?this._pp(this):this._pp).openOn(me._map)},getLatLng(){return L.latLng(me._lat[i],me._lng[i])}}},
+ eachLayer(fn){for(let i=0;i<this._n;i++)fn(this._proxy(i))},
+ _click(e){
+  if(!this._vis||!this._map.hasLayer(this))return;const cp=e.containerPoint,v=this._vis;let best=null,bd=1e9;
+  const tol=v.mode==='c'?20:16;
+  for(const o of v.out){const dx=o.x-cp.x,dy=(o.y-(v.mode==='p'&&this.L_.icon!=='circle'?(((ICONS[this.L_.icon]||[])[2])?13:0):0))-cp.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=o}}
+  if(!best||bd>tol*tol)return;
+  if(v.mode==='c'&&best.c>1){const z=this._map.getZoom();this._map.setView(this._map.unproject([best.x+this._map.getPixelBounds().min.x,best.y+this._map.getPixelBounds().min.y],z),Math.min(this._map.getMaxZoom(),z+2));return}
+  this.fire('click',{layer:this._proxy(best.i),latlng:L.latLng(this._lat[best.i],this._lng[best.i])})}
+});
+
+const isBigPts=g=>{const fs=g&&g.features;if(!fs||fs.length<BIG_N)return false;for(let i=0;i<fs.length;i++){const gm=fs[i]&&fs[i].geometry;if(gm&&gm.type!=='Point'&&gm.type!=='MultiPoint')return false}return true};
 function mkLayer(name,geo,user,sv){
  const id=sv?sv.id:++lid;
  const L_={id,name,geo,color:sv?sv.color:(user?'#c0392b':colors[(id-1)%colors.length]),icon:sv?sv.icon:(user?'pin':'circle'),on:sv?sv.on!==false:true,user:!!user,res:!!(sv&&sv.res)};
  L_.fill=!(sv&&sv.fill===false);L_.dash=!!(sv&&sv.dash);L_.noLab=!!(sv&&sv.noLab);
  L_.sym=sv&&sv.sym?cleanSym(sv.sym):null;
  L_.lab=sv&&sv.lab?cleanLab(sv.lab):null;L_.schema=sv&&sv.schema||null;L_.newCols=(sv&&sv.newCols)||[];L_.group=(sv&&sv.group)||null;
- L_.lyr=L.geoJSON(geo,{
+ L_.big=!user&&isBigPts(geo);
+ L_.lyr=L_.big?new BigPts(L_).addData(geo):L.geoJSON(geo,{
   filter:f=>!symHidden(L_,f),
   style:f=>{const z=isZoneF(f);return{color:symColor(L_,f)||L_.color,weight:3,fillOpacity:(L_.fill!==false&&!z)?.25:0,dashArray:(L_.dash||z)?'9 7':null}},
   onEachFeature:(f,l)=>{const mark=g=>{if(g&&g.eachLayer)g.eachLayer(c=>mark(c));else if(g){g._wgTop=l;g._wgFeature=f}};mark(l)},
@@ -7894,11 +8082,11 @@ function ofPlan(){
  return{items,total,cap,pub,err:total>cap?(pub?`برای سرویس‌های عمومی (OSM/Esri/Google/…) دانلود انبوه طبق شرایط استفاده مجاز نیست؛ حداکثر ${cap} تایل. یا از فایل MBTiles محلی استفاده کنید.`:`تعداد تایل (${total.toLocaleString('fa-IR')}) از سقف ${cap.toLocaleString('fa-IR')} بیشتر است؛ بازه‌ی زوم یا محدوده را کوچک‌تر کنید.`):null}}
 $('ofCalc').onclick=()=>{
  const p=ofPlan();if(!p)return toast('یک نقشه را انتخاب کنید');
- if(p.err&&!p.items){$('ofEst').innerHTML='<span style="color:#a5281b">'+p.err+'</span>';return}
- $('ofEst').innerHTML=`تعداد تایل: <b>${p.total.toLocaleString('fa-IR')}</b> | حجم تقریبی: <b>${(p.total*30/1024).toFixed(0)} MB</b> (حدود ۳۰ KB هر تایل)`+(p.err?`<br><span style="color:#a5281b">${p.err}</span>`:'')};
+ if(p.err&&!p.items){$('ofEst').innerHTML='<span style="color:#a5281b">'+esc(p.err)+'</span>';return}
+ $('ofEst').innerHTML=`تعداد تایل: <b>${p.total.toLocaleString('fa-IR')}</b> | حجم تقریبی: <b>${(p.total*30/1024).toFixed(0)} MB</b> (حدود ۳۰ KB هر تایل)`+(p.err?`<br><span style="color:#a5281b">${esc(p.err)}</span>`:'')};
 $('ofGo').onclick=async()=>{
  if(ofBusy)return;const p=ofPlan();if(!p)return toast('یک نقشه را انتخاب کنید');
- if(p.err){$('ofEst').innerHTML='<span style="color:#a5281b">'+p.err+'</span>';return}
+ if(p.err){$('ofEst').innerHTML='<span style="color:#a5281b">'+esc(p.err)+'</span>';return}
  if(!('caches' in window))return toast('Cache Storage در دسترس نیست؛ برنامه باید روی HTTPS (یا localhost) باز شود',7000);
  if(!await dlg(`${p.total.toLocaleString('fa-IR')} تایل (حدود ${(p.total*30/1024).toFixed(0)} MB) دانلود و ذخیره شود؟`))return;
  const urls=[];
@@ -10566,12 +10754,6 @@ const dist=m=>m<1000?fa(Math.round(m))+' متر':fa(Math.round(m/100)/10)+' کی
 const dur=s=>s<3600?fa(Math.max(1,Math.round(s/60)))+' دقیقه':fa(Math.floor(s/3600))+' ساعت و '+fa(Math.round((s%3600)/60))+' دقیقه';
 const MODES=[['auto','🧭','خودکار'],['car','🚗','خودرو'],['moto','🏍️','موتور'],['bike','🚲','دوچرخه'],['foot','🚶','پیاده'],['net','🚐','شبکه‌ی لایه‌ها'],['line','✈️','هوایی']];
 const st=document.createElement('style');st.textContent=`
-#gmTop{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:1190;background:#fff;color:#111;border-radius:14px;box-shadow:0 4px 18px #0004;padding:6px 14px;display:none;direction:rtl}
-body.gmRt #gmTop{display:block}body.gmRt #top{display:none!important}
-#gmTop .r{display:flex;align-items:center;gap:10px;min-height:48px}#gmTop .r+.r{border-top:1px solid #e3e3e3}
-#gmTop .t{flex:1;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gmTop .c{background:none;border:0;color:#1a6fd6;font:inherit;font-size:14px;cursor:pointer;padding:8px 4px}
-#gmTop .dt{width:16px;height:16px;border-radius:50%;flex:none}#gmTop .sw{position:absolute;left:8px;top:50%;transform:translateY(-50%);background:#fff;border:0;font-size:22px;color:#444;cursor:pointer;padding:6px}
-#gmTop .r .c{margin-left:34px}
 #gmBox{margin-bottom:8px}#gmModes{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px}
 #gmModes button{flex:1 0 74px;min-height:76px;border-radius:12px;border:2px solid transparent;background:#f1f3f4;color:#444;font:inherit;font-size:15px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 #gmModes button .i{font-size:24px}#gmModes button.on{border-color:#1a6fd6;background:#e8f0fe;color:#1a6fd6;font-weight:700}
@@ -10582,19 +10764,17 @@ body.gmRt #gmTop{display:block}body.gmRt #top{display:none!important}
 #gmBub:after{content:'';position:absolute;left:14px;bottom:-9px;border:6px solid transparent;border-top:9px solid #8e44ff;border-bottom:0}
 #gmNav{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:1190;background:#1a6fd6;color:#fff;border-radius:14px;box-shadow:0 4px 18px #0005;padding:10px 14px;display:none;direction:rtl;align-items:center;gap:10px}
 #gmNav.on{display:flex}#gmNav .m{flex:1;font-size:19px;font-weight:700;line-height:1.6}#gmNav .m small{display:block;font-size:13px;font-weight:400;opacity:.9}#gmNav button{border:0;border-radius:20px;padding:10px 16px;font:inherit;font-weight:700;background:#fff;color:#1a6fd6;cursor:pointer}
+#gmGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}#gmGrid button{min-height:54px;border-radius:14px;border:1px solid #cfd8e3;background:#f1f6fd;color:#1a4f9c;font:inherit;font-size:15px;font-weight:700;cursor:pointer;padding:4px 8px;line-height:1.5}#gmGrid button small{display:block;font-weight:400;font-size:11px;color:#667;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;margin:0 auto}#gmGrid button.r{background:#fdecea;color:#a5281b;border-color:#f0c4be}
 #gmChoose{position:fixed;inset:0;z-index:99998;background:#0007;display:flex;align-items:flex-end;justify-content:center;direction:rtl}
 #gmChoose>div{background:#fff;color:#111;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:14px;display:grid;gap:8px}
 #gmChoose button{min-height:50px;border-radius:12px;border:1px solid #d0d7de;background:#f6f8fa;font:inherit;font-size:16px;cursor:pointer}`;document.head.appendChild(st);
-/* کادر بالا */
-const top=document.createElement('div');top.id='gmTop';top.innerHTML='<div class="r"><span class="dt" style="background:#fff;border:4px solid #1a6fd6;box-sizing:border-box"></span><span class="t" id="gmA"></span><button class="c" id="gmCA">تغییر مبدأ</button></div><div class="r"><span class="dt" style="background:#d93025;border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:14px;height:14px"></span><span class="t" id="gmB"></span><button class="c" id="gmCB">تغییر مقصد</button></div><button class="sw" id="gmSw" aria-label="جابه‌جایی مبدأ و مقصد">⇅</button>';
-document.body.appendChild(top);
 const nav=document.createElement('div');nav.id='gmNav';nav.innerHTML='<div class="m"><span id="gmNT"></span><small id="gmNS"></small></div><button id="gmNX">پایان</button>';document.body.appendChild(nav);
 /* کادر پایین */
 const box=document.createElement('div');box.id='gmBox';
-box.innerHTML='<div id="gmModes" role="tablist">'+MODES.map(m=>'<button type="button" data-m="'+m[0]+'" role="tab"><span class="i">'+m[1]+'</span><span>'+m[2]+'</span></button>').join('')+'</div><div id="gmSum"><div id="gmVia" style="color:#666;font-size:15px;font-weight:400">مبدأ و مقصد را انتخاب کنید.</div><div id="gmDD"></div><div id="gmWn" style="font-size:12px;color:#a5281b"></div></div><div id="gmAct"><button type="button" id="gmGo" disabled>▲ بزن بریم</button><button type="button" id="gmRev" disabled>◀▶ مرور مسیر</button></div>';
+box.innerHTML='<div id="gmModes" role="tablist">'+MODES.map(m=>'<button type="button" data-m="'+m[0]+'" role="tab"><span class="i">'+m[1]+'</span><span>'+m[2]+'</span></button>').join('')+'</div><div id="gmSum"><div id="gmVia" style="color:#666;font-size:15px;font-weight:400">مبدأ و مقصد را انتخاب کنید.</div><div id="gmDD"></div><div id="gmWn" style="font-size:12px;color:#a5281b"></div></div><div id="gmGrid"><button type="button" id="gmCA">مبدأ<small id="gmA"></small></button><button type="button" id="gmCB">مقصد<small id="gmB"></small></button><button type="button" id="gmSv">➕ افزودن به لایه</button><button type="button" id="gmDl" class="r">🗑 حذف مسیر</button></div><div id="gmAct"><button type="button" id="gmGo" disabled>▲ بزن بریم</button><button type="button" id="gmRev" disabled>◀▶ مرور مسیر</button></div>';
 const h3=sh.querySelector('.shd')||sh.querySelector('h3');h3.insertAdjacentElement('afterend',box);
 /* کنترل‌های قدیمی زیر «گزینه‌های بیشتر» (هیچ قابلیتی حذف نشده) */
-const det=document.createElement('details');det.id='gmMore';det.innerHTML='<summary style="cursor:pointer;padding:8px 0;color:#555">گزینه‌های بیشتر (ذخیره‌ی مسیر، انیمیشن، جزئیات روش)</summary>';
+const det=document.createElement('div');det.id='gmMore';det.style.display='none';
 [...sh.children].forEach(c=>{if(c!==h3&&c!==box)det.appendChild(c)});sh.appendChild(det);
 /* برچسب‌ها */
 const MP=()=>typeof myPos!=='undefined'?myPos:null;
@@ -10613,7 +10793,7 @@ function choose(w){const o=document.createElement('div');o.id='gmChoose';const n
  document.body.appendChild(o);o.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a&&e.target!==o)return;o.remove();if(!a||a==='x')return;
   if(a==='map'){$('rt'+w).onclick();sh.classList.add('peek');}else if(a==='se')$('rt'+w+'S').onclick();else if(a==='me')$('rtMe').onclick()}}
 document.getElementById('gmCA').onclick=()=>choose('A');document.getElementById('gmCB').onclick=()=>choose('B');
-document.getElementById('gmSw').onclick=()=>{$('rtSwap').onclick();const t=lbl.A;lbl.A=lbl.B;lbl.B=t;setTimeout(refresh,50)};
+document.getElementById('gmSv').onclick=()=>$('rtSave').onclick();document.getElementById('gmDl').onclick=()=>{$('rtClr').onclick();toast('مسیر حذف شد',2500)};
 box.querySelector('#gmModes').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('rtMode').value=b.dataset.m;refresh();if(rt.A&&rt.B)rtCalc()};
 /* ثبت نقطه روی نقشه: برچسب پاک می‌شود */
 const oSet=rtSet;rtSet=function(w,ll){const r=oSet.apply(this,arguments);refresh();return r};
@@ -10629,8 +10809,8 @@ function render(res){const k=res.kind,s=RT_ST[k]||RT_ST.car;
  document.getElementById('gmDD').innerHTML=s.ico+' '+(res.dur?'<b>'+dur(res.dur)+'</b><span class="s">|</span>':'')+'<b>'+dist(res.len)+'</b>'+(res.dur?'':' <small style="font-size:13px;color:#777">(زمان برای این روش محاسبه نمی‌شود)</small>');
  document.getElementById('gmWn').innerHTML=(res.warn?E(res.warn)+'<br>':'')+(res.dur&&!res.traffic?'<span style="color:#777">زمان تقریبی، بدون ترافیک</span>':'');
  document.getElementById('gmGo').disabled=false;document.getElementById('gmRev').disabled=false;
- dropB();if(res.dur&&res.coords.length>1){let tot=0;const c=res.coords;for(let i=1;i<c.length;i++)tot+=hav(c[i-1][0],c[i-1][1],c[i][0],c[i][1]);let a=0,p=c[0];for(let i=1;i<c.length;i++){const d=hav(c[i-1][0],c[i-1][1],c[i][0],c[i][1]);if(a+d>=tot*.45){p=c[i];break}a+=d}
-  bub=L.marker([p[1],p[0]],{interactive:false,keyboard:false,zIndexOffset:1200,icon:L.divIcon({className:'',html:'<div id="gmBub">'+dur(res.dur)+'</div>',iconSize:[0,0],iconAnchor:[-6,38]})}).addTo(rtG)}
+ dropB();if(res.coords.length>1){let tot=0;const c=res.coords;for(let i=1;i<c.length;i++)tot+=hav(c[i-1][0],c[i-1][1],c[i][0],c[i][1]);let a=0,p=c[0];for(let i=1;i<c.length;i++){const d=hav(c[i-1][0],c[i-1][1],c[i][0],c[i][1]);if(a+d>=tot*.45){p=c[i];break}a+=d}
+  bub=L.marker([p[1],p[0]],{interactive:false,keyboard:false,zIndexOffset:1200,icon:L.divIcon({className:'',html:'<div id="gmBub">'+(res.dur?dur(res.dur)+' · ':'')+dist(res.len)+'</div>',iconSize:[0,0],iconAnchor:[-6,38]})}).addTo(rtG)}
  refresh()}
 const oClr=rtClear;rtClear=function(){const r=oClr.apply(this,arguments);dropB();lbl.A=lbl.B=null;document.getElementById('gmVia').textContent='مبدأ و مقصد را انتخاب کنید.';document.getElementById('gmDD').innerHTML='';document.getElementById('gmGo').disabled=true;document.getElementById('gmRev').disabled=true;refresh();return r};
 const oCalc=rtCalc;rtCalc=function(){document.getElementById('gmVia').textContent='در حال مسیریابی ...';document.getElementById('gmDD').innerHTML='';return oCalc.apply(this,arguments)};
@@ -10647,14 +10827,42 @@ function navTick(){const r=rt.res;if(!r||!MP())return;
  if(rest<30){navStop();toast('به مقصد رسیدید',6000);return}
  map.setView([MP()[0],MP()[1]],Math.max(map.getZoom(),17),{animate:true})}
 document.getElementById('gmGo').onclick=()=>{if(!rt.res)return;if(!MP())return toast('ابتدا «موقعیت من» را روشن کنید تا مسیر دنبال شود',5000);
- try{rtAnimStop()}catch(e){}sh.classList.remove('show','peek');document.body.classList.remove('gmRt');nav.classList.add('on');navTick();clearInterval(nt);nt=setInterval(navTick,1500)};
+ try{rtAnimStop()}catch(e){}sh.classList.remove('show','peek');nav.classList.add('on');navTick();clearInterval(nt);nt=setInterval(navTick,1500)};
 document.getElementById('gmNX').onclick=navStop;
 /* نمایش/پنهان کادر بالا همراه برگه */
-const sync=()=>{const on=sh.classList.contains('show');document.body.classList.toggle('gmRt',on);if(on){navStop();refresh()}};
+const sync=()=>{if(sh.classList.contains('show')){navStop();refresh()}};
 new MutationObserver(sync).observe(sh,{attributes:true,attributeFilter:['class']});sync();
 window.gnRoute={name,refresh};
 })();
 </script>
 
+<script>
+/* GN-NETMODE: کلید دستی آنلاین/آفلاین (آفلاین = هیچ درخواستی به اینترنت؛ فقط MBTiles و ابزارهای آفلاین؛ بدون مسیریابی) */
+(()=>{'use strict';
+const on=GN_ONLINE,ls={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const set=v=>{ls.s('gn_net',v?'on':'off');ls.s('gn_net_ack','1');location.reload()};
+if(!on){const st=document.createElement('style');st.textContent='#rtBtn,#sRoute{display:none!important}';document.head.appendChild(st)}
+const s=document.getElementById('sSet');
+if(s){const h=s.querySelector('.shd')||s.querySelector('h3'),d=document.createElement('div');d.id='gnNet';d.style.cssText='margin:6px 0 10px;padding:10px;border:1px solid #cfd8e3;border-radius:12px;display:grid;gap:6px';
+ d.innerHTML='<b>🌐 حالت شبکه: '+(on?'آنلاین':'آفلاین')+'</b><div class="row"><button type="button" class="btn'+(on?'':' g')+'" id="gnNetOn">آنلاین</button><button type="button" class="btn'+(on?' g':'')+'" id="gnNetOff">آفلاین</button></div><div style="font-size:12px;color:#667;line-height:1.9">'+(on?'نقشه‌ها و لایه‌های اینترنتی و مسیریابی فعال است؛ محدوده‌ی دید نقشه برای دریافت کاشی به سرور نقشه ارسال می‌شود.':'هیچ درخواستی به اینترنت زده نمی‌شود. فقط نقشه‌ی MBTiles و ابزارهای بدون اینترنت کار می‌کنند و مسیریابی حذف است.')+'<br>با تغییر حالت، برنامه دوباره بارگذاری می‌شود.</div>';
+ h.insertAdjacentElement('afterend',d);
+ document.getElementById('gnNetOn').onclick=()=>{if(!on)set(true)};document.getElementById('gnNetOff').onclick=()=>{if(on)set(false)}}
+
+})();
+</script>
+<script>
+/* GN-NETAUTO: بدون ریلود؛ قطع اینترنت → MBTiles خودکار (یا فقط اعلان بارگذاری)؛ وصل شدن → پرسش از کاربر */
+(()=>{'use strict';
+window.__gnHold=navigator.onLine===false;
+const sheet=(id,title,msg,btns)=>{if(document.getElementById(id))return;const o=document.createElement('div');o.id=id;o.style.cssText='position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;direction:rtl';
+ o.innerHTML='<div style="background:#fff;color:#222;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;text-align:center;font-family:inherit"><div style="font-size:19px;font-weight:700;margin-bottom:8px">'+title+'</div><div style="font-size:15px;line-height:2;color:#555;margin-bottom:16px">'+msg+'</div><div style="display:flex;gap:12px">'+btns.map((b,i)=>'<button type="button" data-i="'+i+'" style="flex:1;min-height:50px;border-radius:25px;font:inherit;font-size:16px;font-weight:700;'+(b.p?'border:0;background:#1b8f6f;color:#fff':'border:1.5px solid #1b8f6f;background:#fff;color:#1b8f6f')+'">'+b.t+'</button>').join('')+'</div></div>';
+ document.documentElement.appendChild(o);o.querySelectorAll('button').forEach(x=>x.onclick=()=>{o.remove();btns[+x.dataset.i].f()})};
+const ask=()=>{if(!GN_ONLINE||navigator.onLine===false)return;
+ sheet('gnBackOn','اینترنت دوباره وصل شد','مایل به استفاده از نقشه‌های آنلاین هستید؟',[{t:'بله، آنلاین',p:1,f:()=>{window.__gnHold=false;try{mbAuto()}catch(e){}}},{t:'نه، آفلاین بمانم',f:()=>{try{localStorage.setItem('gn_net','off')}catch(e){}location.reload()}}])};
+addEventListener('offline',()=>{window.__gnHold=true;try{mbAuto()}catch(e){}try{toast('اینترنت قطع شد؛ نقشه‌ی آفلاین (MBTiles) استفاده می‌شود',4500)}catch(e){}});
+addEventListener('online',()=>{if(window.__gnHold)setTimeout(ask,400)});
+if(navigator.onLine===false)setTimeout(()=>{try{mbAuto()}catch(e){}},1500);
+})();
+</script>
 </body>
 </html>
