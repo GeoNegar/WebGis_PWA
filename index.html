@@ -6,7 +6,7 @@
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.09-r24';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.09-r25';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
 const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -2194,18 +2194,50 @@ const GNSEC=(()=>{
  const LOGK='gn_evlog',LOGMAX=300;
  const log=(e,d)=>{try{const a=JSON.parse(LS.g(LOGK)||'[]');a.push({t:new Date().toISOString(),e,d:d?String(d).slice(0,120):''});while(a.length>LOGMAX)a.shift();LS.s(LOGK,JSON.stringify(a))}catch(x){}};
  const logs=()=>{try{return JSON.parse(LS.g(LOGK)||'[]')}catch(e){return[]}};
- const EN={'lock':'قفل شد','unlock':'باز شد','unlock-fail':'رمز اشتباه','lockout':'قفل موقت پس از تلاش ناموفق','lock-on':'قفل فعال شد','lock-off':'قفل غیرفعال شد','pw-change':'رمز تغییر کرد','enc-on':'رمزنگاری فعال شد','enc-off':'رمزنگاری غیرفعال شد','bk-enc':'پشتیبان رمزنگاری‌شده ساخته شد','bk-restore':'بازیابی از پشتیبان رمزنگاری‌شده','bk-fail':'خطا در پشتیبان رمزنگاری‌شده','layer-add':'لایه افزوده شد','js-error':'خطای برنامه','net':'تغییر حالت شبکه','log-clear':'گزارش پاک شد'};
+ const EN={'lock':'قفل شد','unlock':'باز شد','unlock-fail':'رمز اشتباه','lockout':'قفل موقت پس از تلاش ناموفق','lock-on':'قفل فعال شد','lock-off':'قفل غیرفعال شد','pw-change':'رمز تغییر کرد','enc-on':'رمزنگاری فعال شد','enc-off':'رمزنگاری غیرفعال شد','bk-enc':'پشتیبان رمزنگاری‌شده ساخته شد','bk-restore':'بازیابی از پشتیبان رمزنگاری‌شده','bk-fail':'خطا در پشتیبان رمزنگاری‌شده','layer-add':'لایه افزوده شد','js-error':'خطای برنامه','net':'تغییر حالت شبکه','bio-on':'اثر انگشت فعال شد','bio-off':'اثر انگشت غیرفعال شد','pat-on':'الگوی گوشی فعال شد','pat-off':'الگوی گوشی غیرفعال شد','recover-rc':'بازیابی قفل با کد بازیابی','recover-admin':'بازیابی قفل با کد مدیر','recover-fail':'کد بازیابی نادرست','rc-new':'کد بازیابی جدید ساخته شد','log-clear':'گزارش پاک شد'};
  addEventListener('error',e=>{log('js-error',(e.message||'').slice(0,100))});
  addEventListener('unhandledrejection',e=>{log('js-error',String(e.reason&&e.reason.message||e.reason||'').slice(0,100))});
- /* ---- رمز ---- */
+ /* ---- اثر انگشت و الگوی گوشی (فقط APK؛ پلاگین بومی) ---- */
+ const bio=()=>{try{const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return null;for(const n of['BiometricAuthNative','BiometricAuth'])if(C.isPluginAvailable&&C.isPluginAvailable(n)&&C.Plugins&&C.Plugins[n])return C.Plugins[n]}catch(e){}return null};
+ /* kind: 'fp' فقط اثر انگشت؛ 'pat' الگو/رمز گوشی (اثر انگشت هم پذیرفته می‌شود) */
+ const bioAsk=async(kind,why)=>{const p=bio();if(!p)return false;try{await p.authenticate({reason:why||'باز کردن ژئونگار',cancelTitle:'انصراف',allowDeviceCredential:kind==='pat',iosFallbackTitle:kind==='pat'?'رمز گوشی':'',androidTitle:'ژئونگار',androidSubtitle:kind==='pat'?'الگو، رمز یا اثر انگشت گوشی':'اثر انگشت خود را روی حسگر بگذارید',androidConfirmationRequired:false});return true}catch(e){return false}};
+ const hasAdmin=()=>{try{return !window.GN_LITE&&typeof GNA!=='undefined'&&!!GNA.MASTER&&typeof GNA.chk==='function'}catch(e){return false}};
+ /* ---- رمز، کلید داده (DEK) و کد بازیابی ---- */
  async function pbk(pw,salt,bits){const k=await crypto.subtle.importKey('raw',te.encode(String(pw).normalize('NFC')),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:ITER},k,bits))}
  async function aesKey(pw,salt){const raw=await pbk(pw,salt,256);return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])}
+ /* یک بار PBKDF2: نیمه‌ی اول = راستی‌آزما، نیمه‌ی دوم = کلید بسته‌بندی DEK */
+ async function kdf(secret,salt){const raw=await pbk(secret,salt,512);return{h:raw.slice(0,32),k:await crypto.subtle.importKey('raw',raw.slice(32),'AES-GCM',false,['encrypt','decrypt'])}}
  const same=(a,b)=>{if(a.length!==b.length)return false;let r=0;for(let i=0;i<a.length;i++)r|=a[i]^b[i];return r===0};
- async function verify(pw){if(!cfg||!cfg.h)return false;return same(await pbk(pw,unb64(cfg.s),256),unb64(cfg.h))}
+ async function wrapKey(kek,raw){const iv=rnd(12);return{iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},kek,raw))}}
+ async function unwrapKey(kek,w){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(w.iv)},kek,unb64(w.ct)))}
+ let dek=null;
+ async function setDek(raw){dek=raw;key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])}
+ const mkRC=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',u=rnd(20);let c='';for(let i=0;i<20;i++)c+=A[u[i]%32];return c};
+ const fmtRC=c=>c.replace(/(.{4})(?=.)/g,'$1-');
+ const normRC=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).toUpperCase().replace(/[^A-Z0-9]/g,'');
+ async function check(pw){if(!cfg||!cfg.h)return null;const d=await kdf(pw,unb64(cfg.s));return same(d.h,unb64(cfg.h))?d:null}
+ async function verify(pw){return !!(await check(pw))}
  async function encJSON(k,obj){const iv=rnd(12),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(JSON.stringify(obj)));return{iv,ct}}
  async function decRec(r){const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},key,r.ct);return JSON.parse(td.decode(p))}
  const ready=()=>unlocked&&(key||!(cfg&&cfg.enc))?Promise.resolve():new Promise(r=>waiters.push(r));
  const flush=()=>{const w=waiters;waiters=[];w.forEach(f=>f())};
+ /* بازیابی با کد بازیابی یا کد مدیر؛ خروجی: {how, dekRaw|null} */
+ async function openByCode(code){
+  if(!cfg||!cfg.rh)throw new Error('بازیابی برای این قفل در دسترس نیست');
+  const rc=normRC(code);let how=null,rd=null;
+  if(rc.length===20){rd=await kdf(rc,unb64(cfg.rs));if(same(rd.h,unb64(cfg.rh)))how='rc'}
+  if(!how&&hasAdmin()){try{if(await GNA.chk(String(code).trim(),GNA.MASTER))how='admin'}catch(e){}}
+  if(!how)return null;
+  let raw=null;
+  if(cfg.enc){
+   if(!cfg.wk)throw new Error('این داده با قالب قدیمی رمزنگاری شده و بازیابی ندارد');
+   if(how==='rc')raw=await unwrapKey(rd.k,cfg.wr);
+   else{if(!cfg.wa)throw new Error('کد مدیر هنگام رمزنگاری برای این داده ثبت نشده است');raw=await unwrapKey((await kdf(String(code).trim(),unb64(cfg.as))).k,cfg.wa)}}
+  return{how,raw}}
+ /* ---- ساخت قفل / رمزنگاری / کد بازیابی ---- */
+ async function encryptAllWith(k){const recs=await _all();for(const o of recs){const e=await encJSON(k,o);await _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}}
+ async function addRecovery(c){const RC=mkRC(),rs=rnd(16),rd=await kdf(RC,rs);c.rs=b64(rs);c.rh=b64(rd.h);if(c.enc||c._wantWr){c.wr=await wrapKey(rd.k,dek)}return RC}
+ async function addAdminWrap(c,code){const as=rnd(16),ad=await kdf(String(code).trim(),as);c.as=b64(as);c.wa=await wrapKey(ad.k,dek)}
  /* ---- لایه‌ی ذخیره‌سازی ---- */
  const _put=DB.put.bind(DB),_all=DB.all.bind(DB);
  DB.put=async o=>{if(cfg&&cfg.enc){await ready();const e=await encJSON(key,o);return _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}return _put(o)};
@@ -2214,17 +2246,43 @@ const GNSEC=(()=>{
   for(const o of recs){if(plainAfter)await _put(o);else{const e=await encJSON(newKey,o);await _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}}return recs.length}
  /* ---- رابط قفل ---- */
  const css=document.createElement('style');css.textContent='#gnSecLock{position:fixed;inset:0;z-index:2147483100;background:#14181d;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl;font-family:inherit}#gnSecLock .c{background:#fff;color:#222;width:100%;max-width:380px;border-radius:20px;padding:24px 20px;text-align:center;box-sizing:border-box}#gnSecLock h2{margin:0 0 6px;font-size:22px;color:#1f6f5c}#gnSecLock p{margin:6px 0 14px;font-size:14px;color:#556;line-height:1.9}#gnSecLock input,.gnsm input,.gnsm select{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:12px;border:1px solid #cfd9d3;border-radius:12px;margin:5px 0}#gnSecLock button,.gnsm button{width:100%;min-height:48px;border:0;border-radius:24px;background:#1f6f5c;color:#fff;font:inherit;font-size:16px;font-weight:700;margin-top:8px}.gnsm button.g{background:#e8f1ee;color:#1f6f5c}.gnsm button.r{background:#fdeceb;color:#a5281b}#gnSecLock .e{color:#a5281b;font-size:13px;min-height:20px;margin-top:6px}.gnsm{position:fixed;inset:0;z-index:2147482500;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;direction:rtl}.gnsm .c{background:#fff;color:#222;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box;font-size:14px;line-height:1.9}.gnsm h3{margin:0 0 6px;font-size:18px}.gnsm .s{border-top:1px solid #e3e8e5;margin-top:12px;padding-top:10px}.gnsm .w{background:#fff6e0;border:1px solid #f0d58a;border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}.gnsm .lg{font-size:12px;direction:ltr;text-align:left;max-height:180px;overflow:auto;background:#f4f6f5;border-radius:8px;padding:6px;white-space:pre-wrap}html[data-theme=dark] .gnsm .c{background:#23272e;color:#e8eaed}html[data-theme=dark] .gnsm input,html[data-theme=dark] .gnsm select{background:#2d3139;color:#e8eaed;border-color:#3a3f4a}html[data-theme=dark] .gnsm .lg{background:#1b1f25}html[data-theme=dark] .gnsm button.g{background:#2d3139;color:#9fe0c8}';
- document.head.appendChild(css);
- const fails=()=>{try{return JSON.parse(LS.g('gn_sec_f')||'{}')}catch(e){return{}}};
- function showLock(){if(document.getElementById('gnSecLock'))return;lockedNow=true;unlocked=false;key=cfg&&cfg.enc?key:key;
+ css.textContent+='#gnSecLock .ic{display:flex;gap:18px;justify-content:center;margin:6px 0 4px}#gnSecLock .ic button{width:74px;min-height:0;height:74px;border-radius:50%;background:#e8f1ee;color:#1f6f5c;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700;gap:2px}#gnSecLock .ic svg{width:34px;height:34px}#gnSecLock a{display:inline-block;margin-top:12px;color:#1f6f5c;font-size:14px;text-decoration:underline;cursor:pointer}.gnsm .rc{font:700 22px/1.8 ui-monospace,monospace;direction:ltr;text-align:center;letter-spacing:1px;background:#f4f6f5;border:2px dashed #1f6f5c;border-radius:12px;padding:10px;user-select:all;word-break:break-all}html[data-theme=dark] .gnsm .rc{background:#1b1f25}';document.head.appendChild(css);
+
+ const SVG_FP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v3a6 6 0 0 1-1.5 4"/><path d="M8.5 20.5A10 10 0 0 0 9 15v-3a3 3 0 0 1 6 0v1.5"/><path d="M5 17.5A14 14 0 0 0 6 12a6 6 0 0 1 10.5-4"/><path d="M3 12a9 9 0 0 1 14.5-7.1"/><path d="M15 21c1.2-2 1.5-4 1.5-6.5V12"/><path d="M19.5 15c.3-1.5.5-2.6.5-4a8 8 0 0 0-1.2-4.2"/></svg>';
+ const SVG_PAT='<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="5" r="1.7"/><circle cx="12" cy="5" r="1.7"/><circle cx="19" cy="5" r="1.7"/><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/><circle cx="5" cy="19" r="1.7"/><circle cx="12" cy="19" r="1.7"/><circle cx="19" cy="19" r="1.7"/><path d="M5 5 12 12 19 12 12 19" fill="none"/></svg>';
+ const lim=k=>{try{return JSON.parse(LS.g(k)||'{}')}catch(e){return{}}};
+ const bump=(k,ev)=>{const f=lim(k);f.n=(f.n||0)+1;if(f.n>=5){f.until=Date.now()+Math.min(30000*Math.pow(2,f.n-5),3600000);log('lockout')}LS.s(k,JSON.stringify(f));return f};
+ const waitSec=k=>Math.max(0,Math.ceil(((lim(k).until||0)-Date.now())/1000));
+ function finishUnlock(o,how){LS.d('gn_sec_f');unlocked=true;lockedNow=false;lastAct=Date.now();o.remove();log('unlock',how||'');flush()}
+ function showLock(){if(document.getElementById('gnSecLock'))return;lockedNow=true;unlocked=false;
+  const needPw=!!(cfg&&cfg.enc&&!key),canBio=!!bio()&&!needPw;
   const o=document.createElement('div');o.id='gnSecLock';
-  o.innerHTML='<div class="c"><h2>🔒 ژئونگار قفل است</h2><p>برای ادامه، رمز قفل برنامه را وارد کنید.</p><input type="password" id="gnSecPw" autocomplete="current-password" placeholder="رمز قفل"><div class="e" id="gnSecE"></div><button type="button" id="gnSecGo">باز کردن</button></div>';
-  document.documentElement.appendChild(o);const pw=o.querySelector('#gnSecPw'),e=o.querySelector('#gnSecE'),go=o.querySelector('#gnSecGo');
-  let tmr=0;const tick=()=>{const f=fails(),w=(f.until||0)-Date.now();if(w>0){go.disabled=true;e.textContent='تلاش‌های ناموفق زیاد بود؛ '+fa(Math.ceil(w/1000))+' ثانیه صبر کنید';tmr=setTimeout(tick,1000)}else{go.disabled=false;if(/صبر/.test(e.textContent))e.textContent=''}};tick();
-  const run=async()=>{if(go.disabled||!pw.value)return;go.disabled=true;e.textContent='در حال بررسی…';let ok=false;try{ok=await verify(pw.value)}catch(x){}
-   if(ok){if(cfg.enc){try{key=await aesKey(pw.value,unb64(cfg.es))}catch(x){}}LS.d('gn_sec_f');unlocked=true;lockedNow=false;lastAct=Date.now();o.remove();log('unlock');flush();return}
-   const f=fails();f.n=(f.n||0)+1;log('unlock-fail','#'+f.n);if(f.n>=5){f.until=Date.now()+Math.min(30000*Math.pow(2,f.n-5),3600000);log('lockout')}LS.s('gn_sec_f',JSON.stringify(f));pw.value='';e.textContent='رمز اشتباه است';go.disabled=false;clearTimeout(tmr);tick()};
-  go.onclick=run;pw.onkeydown=ev=>{if(ev.key==='Enter')run()};setTimeout(()=>pw.focus(),50)}
+  const icons=(canBio&&cfg.bio?'<button type="button" id="gnSecFp" aria-label="اثر انگشت">'+SVG_FP+'<span>اثر انگشت</span></button>':'')+(canBio&&cfg.pat?'<button type="button" id="gnSecPat" aria-label="الگو">'+SVG_PAT+'<span>الگو</span></button>':'');
+  o.innerHTML='<div class="c"><h2>🔒 ژئونگار قفل است</h2><p>برای ادامه، رمز قفل برنامه را وارد کنید.</p>'+(icons?'<div class="ic">'+icons+'</div>':'')+'<input type="password" id="gnSecPw" autocomplete="current-password" placeholder="رمز قفل"><div class="e" id="gnSecE">'+(needPw&&(cfg.bio||cfg.pat)?'داده‌ها رمزنگاری شده‌اند؛ پس از راه‌اندازی دوباره، رمز را وارد کنید':'')+'</div><button type="button" id="gnSecGo">باز کردن</button>'+(cfg&&cfg.rh?'<a id="gnSecForgot">رمز را فراموش کرده‌ام (کد بازیابی'+(hasAdmin()?' / کد مدیر':'')+')</a>':'')+'</div>';
+  document.documentElement.appendChild(o);const pw=o.querySelector('#gnSecPw'),e=o.querySelector('#gnSecE'),go=o.querySelector('#gnSecGo'),card=o.querySelector('.c');
+  let tmr=0;const tick=()=>{const w=waitSec('gn_sec_f');if(w>0){go.disabled=true;e.textContent='تلاش‌های ناموفق زیاد بود؛ '+fa(w)+' ثانیه صبر کنید';tmr=setTimeout(tick,1000)}else{go.disabled=false;if(/صبر/.test(e.textContent))e.textContent=''}};tick();
+  const run=async()=>{if(go.disabled||!pw.value)return;go.disabled=true;e.textContent='در حال بررسی…';let d=null;try{d=await check(pw.value)}catch(x){}
+   if(d){if(cfg.enc){try{if(cfg.wk)await setDek(await unwrapKey(d.k,cfg.wk));else key=await aesKey(pw.value,unb64(cfg.es))}catch(x){e.textContent='رمزگشایی ناموفق';go.disabled=false;return}}finishUnlock(o);return}
+   const f=bump('gn_sec_f');log('unlock-fail','#'+f.n);pw.value='';e.textContent='رمز اشتباه است';go.disabled=false;clearTimeout(tmr);tick()};
+  const viaBio=async kind=>{if(!(await bioAsk(kind)))return;finishUnlock(o,kind==='fp'?'اثر انگشت':'الگو')};
+  const fp=o.querySelector('#gnSecFp'),pt=o.querySelector('#gnSecPat');
+  if(fp)fp.onclick=()=>viaBio('fp');if(pt)pt.onclick=()=>viaBio('pat');
+  if(fp||pt)setTimeout(()=>viaBio(fp?'fp':'pat'),350);
+  go.onclick=run;pw.onkeydown=ev=>{if(ev.key==='Enter')run()};setTimeout(()=>pw.focus(),50);
+  const fg=o.querySelector('#gnSecForgot');
+  if(fg)fg.onclick=()=>{card.innerHTML='<h2>بازیابی قفل</h2><p>'+(hasAdmin()?'کد بازیابی (۲۰ نویسه) یا کد مدیر را وارد کنید، سپس رمز جدید بسازید.':'کد بازیابی (۲۰ نویسه) را وارد کنید، سپس رمز جدید بسازید.')+'</p><input type="text" id="gnRcIn" dir="ltr" autocomplete="off" autocapitalize="characters" placeholder="کد بازیابی'+(hasAdmin()?' یا کد مدیر':'')+'"><input type="password" id="gnRcP1" autocomplete="new-password" placeholder="رمز جدید (حداقل '+fa(MINPW)+' نویسه)"><input type="password" id="gnRcP2" autocomplete="new-password" placeholder="تکرار رمز جدید"><div class="e" id="gnRcE"></div><button type="button" id="gnRcGo">بازیابی</button><a id="gnRcBack">بازگشت</a>';
+   const re=card.querySelector('#gnRcE'),rb=card.querySelector('#gnRcGo');card.querySelector('#gnRcBack').onclick=()=>{o.remove();showLock()};
+   const tk=()=>{const w=waitSec('gn_sec_rf');if(w>0){rb.disabled=true;re.textContent='تلاش‌های ناموفق زیاد بود؛ '+fa(w)+' ثانیه صبر کنید';setTimeout(tk,1000)}else{rb.disabled=false}};tk();
+   rb.onclick=async()=>{const code=card.querySelector('#gnRcIn').value,p1=card.querySelector('#gnRcP1').value,p2=card.querySelector('#gnRcP2').value;
+    if(!code.trim())return re.textContent='کد را وارد کنید';if(p1.length<MINPW)return re.textContent='رمز جدید باید حداقل '+fa(MINPW)+' نویسه باشد';if(p1!==p2)return re.textContent='تکرار رمز یکسان نیست';
+    rb.disabled=true;re.textContent='در حال بررسی…';
+    try{const r=await openByCode(code);
+     if(!r){const f=bump('gn_sec_rf');log('recover-fail','#'+f.n);re.textContent='کد نادرست است';rb.disabled=false;tk();return}
+     if(r.raw)await setDek(r.raw);
+     const s2=rnd(16),d1=await kdf(p1,s2);cfg.s=b64(s2);cfg.h=b64(d1.h);if(cfg.enc)cfg.wk=await wrapKey(d1.k,dek);
+     const RC=await addRecovery(cfg);saveCfg();LS.d('gn_sec_rf');log(r.how==='rc'?'recover-rc':'recover-admin');
+     finishUnlock(o,'بازیابی');showRC(RC,'قفل با موفقیت بازیابی شد')}
+    catch(x){re.textContent=x.message||'خطا';rb.disabled=false}}}}
  function lockNow(why){if(!(cfg&&cfg.h)||lockedNow)return;log('lock',why||'');showLock()}
  /* قفل خودکار */
  const autoMin=()=>cfg&&cfg.h?(typeof cfg.auto==='number'?cfg.auto:5):-1;
@@ -2240,49 +2298,75 @@ const GNSEC=(()=>{
  let bkPw=null;const _sb=saveBlob;
  saveBlob=async function(fn,blob,types,share){if(bkPw){const pw=bkPw;bkPw=null;try{const eb=await encBlob(blob,pw);log('bk-enc');return _sb(fn.replace(/\.json$/,'')+'.gnbak',eb,['application/octet-stream'],share)}catch(e){log('bk-fail');throw e}}return _sb(fn,blob,types,share)};
  const _al=addLayer;addLayer=function(name,geo){try{log('layer-add',(geo&&geo.features?geo.features.length:'?')+' feature')}catch(e){}return _al.apply(this,arguments)};
- /* ---- پنجره‌ی تنظیمات امنیت ---- */
+ /* ---- پنجره‌ها ---- */
  const q=(r,s)=>r.querySelector(s);
- function modal(html){const m=document.createElement('div');m.className='gnsm';m.innerHTML='<div class="c">'+html+'</div>';m.addEventListener('click',e=>{if(e.target===m)m.remove()});document.documentElement.appendChild(m);return m}
+ function modal(html,sticky){const m=document.createElement('div');m.className='gnsm';m.innerHTML='<div class="c">'+html+'</div>';if(!sticky)m.addEventListener('click',e=>{if(e.target===m)m.remove()});document.documentElement.appendChild(m);return m}
  const msg=(m,t,ok)=>{const e=q(m,'.msg');if(e){e.textContent=t;e.style.color=ok?'#1b6b34':'#a5281b'}};
- function openUI(){const old=document.querySelector('.gnsm');if(old)old.remove();
-  const on=!!(cfg&&cfg.h),en=!!(cfg&&cfg.enc);
+ function showRC(RC,title){const old=document.querySelector('.gnsm');if(old&&!old.querySelector('.rc'))old.remove();
+  const m=modal('<h3>🔑 '+(title||'کد بازیابی شما')+'</h3><div class="w">این کد <b>فقط یک بار</b> نمایش داده می‌شود. اگر رمز را فراموش کنید، تنها با همین کد'+(hasAdmin()?' (یا کد مدیر)':'')+' می‌توانید قفل'+(cfg&&cfg.enc?' و داده‌ی رمزنگاری‌شده':'')+' را باز کنید. آن را جایی امن بنویسید یا ذخیره کنید.</div><div class="rc" id="gs_rc">'+fmtRC(RC)+'</div><button type="button" id="gs_rcCp" class="g">کپی کد</button><button type="button" id="gs_rcSv" class="g">ذخیره در فایل متنی</button><label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="gs_rcOk" style="width:22px;height:22px;margin:0"> <span>کد را در جای امن نگه داشتم</span></label><button type="button" id="gs_rcCl" disabled>بستن</button>',true);
+  const ok=q(m,'#gs_rcOk'),cl=q(m,'#gs_rcCl');ok.onchange=()=>{cl.disabled=!ok.checked};cl.onclick=()=>m.remove();
+  q(m,'#gs_rcCp').onclick=async()=>{try{await navigator.clipboard.writeText(fmtRC(RC));msg(m,'کپی شد',1)}catch(e){msg(m,'کپی ممکن نشد؛ کد را دستی بنویسید')}};
+  q(m,'#gs_rcSv').onclick=()=>_sb('geonegar-recovery-code.txt',new Blob(['ژئونگار — کد بازیابی قفل\n'+fmtRC(RC)+'\nاین فایل را در جای امن نگه دارید و از گوشی حذف کنید.\n'],{type:'text/plain'}),['text/plain'],false);
+  return m}
+ function openUI(){const old=document.querySelector('.gnsm');if(old&&!old.querySelector('.rc'))old.remove();else if(old)return;
+  const on=!!(cfg&&cfg.h),en=!!(cfg&&cfg.enc),adm=hasAdmin();
+  const admField=id=>adm?'<input type="password" id="'+id+'" placeholder="کد مدیر (برای بازیابی داده توسط مدیر)" autocomplete="off">':'';
   let h='<h3>🔒 امنیت داده‌ها</h3><div class="msg" style="min-height:22px;font-weight:700"></div>';
-  if(!on){h+='<div>یک رمز برای قفل برنامه تعیین کنید. این رمز فقط روی همین گوشی است.</div><input type="password" id="gs_sP1" placeholder="رمز جدید (حداقل ۶ نویسه)" autocomplete="new-password"><input type="password" id="gs_sP2" placeholder="تکرار رمز" autocomplete="new-password"><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="gs_sEnc" style="width:22px;height:22px;margin:4px 0 0"> <span>رمزنگاری لایه‌های ذخیره‌شده روی گوشی (AES-256)</span></label><div class="w">⚠ رمز قابل بازیابی نیست. اگر رمز را فراموش کنید، دادهٔ رمزنگاری‌شده برای همیشه از دست می‌رود. حتماً پشتیبان رمزنگاری‌شده بگیرید.</div><button type="button" id="gs_sOn">فعال‌سازی قفل</button>'}
-  else{h+='<div>قفل برنامه <b>فعال</b> است'+(en?' و داده‌های ذخیره‌شده <b>رمزنگاری</b> شده‌اند.':'.')+'</div><label>قفل خودکار<select id="gs_sAuto"><option value="0">هنگام خروج از برنامه</option><option value="1">پس از ۱ دقیقه</option><option value="5">پس از ۵ دقیقه</option><option value="15">پس از ۱۵ دقیقه</option><option value="-1">هرگز (فقط با راه‌اندازی دوباره)</option></select></label><div style="font-size:12px;color:#667">در حال استفاده از GPS/مسیریابی، قفل بر اثر بی‌حرکتی فعال نمی‌شود.</div><button type="button" id="gs_sNow" class="g">قفل کن</button>'+
-   '<div class="s"><b>تغییر رمز</b><input type="password" id="gs_sOld" placeholder="رمز فعلی" autocomplete="current-password"><input type="password" id="gs_sN1" placeholder="رمز جدید" autocomplete="new-password"><input type="password" id="gs_sN2" placeholder="تکرار رمز جدید" autocomplete="new-password"><button type="button" id="gs_sChg" class="g">تغییر رمز</button></div>'+
-   '<div class="s"><b>رمزنگاری داده‌های ذخیره‌شده</b><div style="font-size:13px;color:#556">'+(en?'فعال است.':'غیرفعال است.')+'</div><input type="password" id="gs_sEp" placeholder="رمز فعلی برای تأیید" autocomplete="current-password"><button type="button" id="gs_sEt" class="'+(en?'r':'g')+'">'+(en?'غیرفعال کردن رمزنگاری':'فعال کردن رمزنگاری')+'</button></div>'+
+  if(!on){h+='<div>یک رمز برای قفل برنامه تعیین کنید. این رمز فقط روی همین گوشی است. پس از فعال‌سازی، یک <b>کد بازیابی</b> یک‌بار نمایش داده می‌شود.</div><input type="password" id="gs_sP1" placeholder="رمز جدید (حداقل '+fa(MINPW)+' نویسه)" autocomplete="new-password"><input type="password" id="gs_sP2" placeholder="تکرار رمز" autocomplete="new-password"><label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="gs_sEnc" style="width:22px;height:22px;margin:4px 0 0"> <span>رمزنگاری لایه‌های ذخیره‌شده روی گوشی (AES-256)</span></label>'+admField('gs_sAdm')+'<div class="w">⚠ اگر رمز و کد بازیابی'+(adm?' و کد مدیر':'')+' را همه گم کنید، دادهٔ رمزنگاری‌شده برای همیشه از دست می‌رود. حتماً پشتیبان رمزنگاری‌شده هم بگیرید.</div><button type="button" id="gs_sOn">فعال‌سازی قفل</button>'}
+  else{const b=!!bio();
+   h+='<div>قفل برنامه <b>فعال</b> است'+(en?' و داده‌های ذخیره‌شده <b>رمزنگاری</b> شده‌اند.':'.')+'</div><label>قفل خودکار<select id="gs_sAuto"><option value="0">هنگام خروج از برنامه</option><option value="1">پس از ۱ دقیقه</option><option value="5">پس از ۵ دقیقه</option><option value="15">پس از ۱۵ دقیقه</option><option value="-1">هرگز (فقط با راه‌اندازی دوباره)</option></select></label><div style="font-size:12px;color:#667">در حال استفاده از GPS/مسیریابی، قفل بر اثر بی‌حرکتی فعال نمی‌شود.</div><button type="button" id="gs_sNow" class="g">قفل کن</button>';
+   h+=b?'<div class="s"><b>باز کردن سریع (APK)</b><label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="gs_sBio" style="width:22px;height:22px;margin:0"> <span>اثر انگشت</span></label><label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="gs_sPat" style="width:22px;height:22px;margin:0"> <span>الگو / رمز قفل گوشی</span></label>'+(en?'<small style="color:#667">با رمزنگاری فعال، پس از بسته شدن کامل برنامه رمز لازم است؛ این دو فقط برای قفل خودکار هنگام کار با برنامه‌اند.</small>':'')+'</div>':'<div style="font-size:12px;color:#667;margin:6px 0">اثر انگشت و الگوی گوشی فقط در نسخه‌ی APK در دسترس است.</div>';
+   h+='<div class="s"><b>تغییر رمز</b><input type="password" id="gs_sOld" placeholder="رمز فعلی" autocomplete="current-password"><input type="password" id="gs_sN1" placeholder="رمز جدید" autocomplete="new-password"><input type="password" id="gs_sN2" placeholder="تکرار رمز جدید" autocomplete="new-password"><button type="button" id="gs_sChg" class="g">تغییر رمز</button></div>'+
+   '<div class="s"><b>کد بازیابی جدید</b><div style="font-size:13px;color:#556">کد قبلی باطل می‌شود.</div><input type="password" id="gs_sRp" placeholder="رمز فعلی" autocomplete="current-password"><button type="button" id="gs_sRc" class="g">ساخت کد بازیابی جدید</button></div>'+
+   '<div class="s"><b>رمزنگاری داده‌های ذخیره‌شده</b><div style="font-size:13px;color:#556">'+(en?'فعال است.':'غیرفعال است.')+'</div><input type="password" id="gs_sEp" placeholder="رمز فعلی برای تأیید" autocomplete="current-password">'+(en?'':admField('gs_sAdm2'))+'<button type="button" id="gs_sEt" class="'+(en?'r':'g')+'">'+(en?'غیرفعال کردن رمزنگاری':'فعال کردن رمزنگاری')+'</button></div>'+
    '<div class="s"><b>غیرفعال کردن قفل</b><input type="password" id="gs_sDp" placeholder="رمز فعلی" autocomplete="current-password"><button type="button" id="gs_sOff" class="r">حذف قفل</button></div>'}
-  h+='<div class="s"><b>پشتیبان رمزنگاری‌شده (.gnbak)</b><div style="font-size:13px;color:#556">همهٔ لایه‌ها و عکس‌ها در یک فایل با رمز جداگانه (AES-256).</div><input type="password" id="gs_bP" placeholder="رمز فایل پشتیبان (حداقل ۶ نویسه)" autocomplete="new-password"><button type="button" id="gs_bMk" class="g">ساخت پشتیبان رمزنگاری‌شده</button><button type="button" id="gs_bRs" class="g">بازیابی از فایل .gnbak</button><input type="file" id="gs_bFile" accept=".gnbak,application/octet-stream" hidden></div>';
+  h+='<div class="s"><b>پشتیبان رمزنگاری‌شده (.gnbak)</b><div style="font-size:13px;color:#556">همهٔ لایه‌ها و عکس‌ها در یک فایل با رمز جداگانه (AES-256).</div><input type="password" id="gs_bP" placeholder="رمز فایل پشتیبان (حداقل '+fa(MINPW)+' نویسه)" autocomplete="new-password"><button type="button" id="gs_bMk" class="g">ساخت پشتیبان رمزنگاری‌شده</button><button type="button" id="gs_bRs" class="g">بازیابی از فایل .gnbak</button><input type="file" id="gs_bFile" accept=".gnbak,application/octet-stream" hidden></div>';
   h+='<div class="s"><b>گزارش رویدادهای امنیتی</b><div class="lg" id="gs_sLg"></div><button type="button" id="gs_sLx" class="g">ذخیره‌ی گزارش (متن)</button><button type="button" id="gs_sLc" class="g">پاک کردن گزارش</button></div><button type="button" id="gs_sCl">بستن</button>';
   const m=modal(h);const $m=s=>q(m,s);
   const renderLog=()=>{const a=logs().slice(-40).reverse();$m('#gs_sLg').textContent=a.length?a.map(x=>new Date(x.t).toLocaleString('fa-IR')+'  '+(EN[x.e]||x.e)+(x.d?' ('+x.d+')':'')).join('\n'):'رویدادی ثبت نشده است.'};renderLog();
   $m('#gs_sCl').onclick=()=>m.remove();
+  const bioToggle=(sel,key_,kind,okFn,onLog,offLog)=>{const el=$m(sel);if(!el)return;el.checked=!!cfg[key_];el.onchange=async e=>{const c=e.target;if(c.checked){const p=bio();let okc=true;try{const r=await p.checkBiometry();okc=okFn(r||{})}catch(x){}
+    if(!okc){c.checked=false;return msg(m,kind==='fp'?'روی این گوشی اثر انگشت ثبت نشده است':'روی این گوشی قفل صفحه (الگو/رمز) تنظیم نشده است')}
+    if(!(await bioAsk(kind,'تأیید فعال‌سازی'))){c.checked=false;return msg(m,'تأیید انجام نشد')}cfg[key_]=true;saveCfg();log(onLog);msg(m,'فعال شد',1)}else{cfg[key_]=false;saveCfg();log(offLog);msg(m,'غیرفعال شد',1)}}};
+  bioToggle('#gs_sBio','bio','fp',r=>!!r.isAvailable,'bio-on','bio-off');
+  bioToggle('#gs_sPat','pat','pat',r=>!!(r.isAvailable||r.deviceIsSecure),'pat-on','pat-off');
   if($m('#gs_sAuto')){$m('#gs_sAuto').value=String(autoMin());$m('#gs_sAuto').onchange=e=>{cfg.auto=+e.target.value;saveCfg();msg(m,'ذخیره شد',1)}}
   const chkNew=(a,b)=>{if(!a||a.length<MINPW)return'رمز باید حداقل '+fa(MINPW)+' نویسه باشد';if(a!==b)return'تکرار رمز یکسان نیست';return''};
   const busy=(b,f)=>async()=>{b.disabled=true;try{await f()}catch(e){msg(m,e.message||'خطا')}b.disabled=false};
-  if($m('#gs_sOn'))$m('#gs_sOn').onclick=busy($m('#gs_sOn'),async()=>{const p=$m('#gs_sP1').value,er=chkNew(p,$m('#gs_sP2').value);if(er)return msg(m,er);msg(m,'در حال فعال‌سازی…',1);
-   const s=rnd(16),h=await pbk(p,s,256);const wantEnc=$m('#gs_sEnc').checked;let c2={s:b64(s),h:b64(h),i:ITER,auto:5,enc:false};
-   if(wantEnc){c2.es=b64(rnd(16));key=await aesKey(p,unb64(c2.es))}
-   cfg=c2;if(wantEnc){const recs=await _all();for(const o of recs){const e=await encJSON(key,o);await _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}cfg.enc=true;log('enc-on')}
-   saveCfg();unlocked=true;log('lock-on');openUI();msg(document.querySelector('.gnsm'),'قفل فعال شد',1)});
+  const needAdm=async code=>{if(!adm)return null;if(!code||!code.trim())throw new Error('کد مدیر را وارد کنید');if(!(await GNA.chk(code.trim(),GNA.MASTER)))throw new Error('کد مدیر نادرست است');return code.trim()};
+  const done=(t,RC,title)=>{m.remove();const m2=openUI()||document.querySelector('.gnsm');if(RC)showRC(RC,title);else if(m2)msg(m2,t,1)};
+  if($m('#gs_sOn'))$m('#gs_sOn').onclick=busy($m('#gs_sOn'),async()=>{const p=$m('#gs_sP1').value,er=chkNew(p,$m('#gs_sP2').value);if(er)return msg(m,er);
+   const wantEnc=$m('#gs_sEnc').checked;let ac=null;if(wantEnc)ac=await needAdm($m('#gs_sAdm')&&$m('#gs_sAdm').value);
+   msg(m,'در حال فعال‌سازی…',1);
+   const s=rnd(16),d=await kdf(p,s);let c2={s:b64(s),h:b64(d.h),i:ITER,auto:5,enc:false};
+   if(wantEnc){await setDek(rnd(32));c2.wk=await wrapKey(d.k,dek);c2._wantWr=true}
+   const RC=await addRecovery(c2);delete c2._wantWr;if(wantEnc&&ac)await addAdminWrap(c2,ac);
+   cfg=c2;if(wantEnc){await encryptAllWith(key);cfg.enc=true;log('enc-on')}
+   saveCfg();unlocked=true;log('lock-on');done('',RC,'قفل فعال شد — کد بازیابی شما')});
   if($m('#gs_sNow'))$m('#gs_sNow').onclick=()=>{m.remove();lockNow('manual')};
-  if($m('#gs_sChg'))$m('#gs_sChg').onclick=busy($m('#gs_sChg'),async()=>{if(!await verify($m('#gs_sOld').value))return msg(m,'رمز فعلی اشتباه است');const er=chkNew($m('#gs_sN1').value,$m('#gs_sN2').value);if(er)return msg(m,er);msg(m,'در حال تغییر…',1);
-   const np=$m('#gs_sN1').value,s=rnd(16),h=await pbk(np,s,256);let nk=null,es=null;
-   if(cfg.enc){es=rnd(16);nk=await aesKey(np,es);const recs=await DB.all();for(const o of recs){const e=await encJSON(nk,o);await _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}key=nk;cfg.es=b64(es)}
-   cfg.s=b64(s);cfg.h=b64(h);saveCfg();log('pw-change');openUI();msg(document.querySelector('.gnsm'),'رمز تغییر کرد',1)});
-  if($m('#gs_sEt'))$m('#gs_sEt').onclick=busy($m('#gs_sEt'),async()=>{const p=$m('#gs_sEp').value;if(!await verify(p))return msg(m,'رمز فعلی اشتباه است');msg(m,'در حال انجام…',1);
-   if(cfg.enc){const recs=await DB.all();cfg.enc=false;saveCfg();for(const o of recs)await _put(o);log('enc-off')}
-   else{cfg.es=b64(rnd(16));key=await aesKey(p,unb64(cfg.es));const recs=await _all();for(const o of recs){const e=await encJSON(key,o);await _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}cfg.enc=true;saveCfg();log('enc-on')}
-   openUI();msg(document.querySelector('.gnsm'),'انجام شد',1)});
+  if($m('#gs_sChg'))$m('#gs_sChg').onclick=busy($m('#gs_sChg'),async()=>{const d0=await check($m('#gs_sOld').value);if(!d0)return msg(m,'رمز فعلی اشتباه است');const er=chkNew($m('#gs_sN1').value,$m('#gs_sN2').value);if(er)return msg(m,er);msg(m,'در حال تغییر…',1);
+   const np=$m('#gs_sN1').value,s=rnd(16),d1=await kdf(np,s);let RC=null;
+   if(cfg.enc&&!cfg.wk){ /* مهاجرت از قالب قدیمی: کلید داده‌ی تصادفی + کد بازیابی */
+     const recs=await DB.all();await setDek(rnd(32));cfg.wk=await wrapKey(d1.k,dek);cfg._wantWr=true;RC=await addRecovery(cfg);delete cfg._wantWr;delete cfg.es;delete cfg.wa;delete cfg.as;
+     for(const o of recs){const e=await encJSON(key,o);await _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}}
+   else if(cfg.enc){if(!dek)await setDek(await unwrapKey(d0.k,cfg.wk));cfg.wk=await wrapKey(d1.k,dek)}
+   cfg.s=b64(s);cfg.h=b64(d1.h);saveCfg();log('pw-change');done('رمز تغییر کرد',RC,'رمز تغییر کرد — کد بازیابی تازه')});
+  if($m('#gs_sRc'))$m('#gs_sRc').onclick=busy($m('#gs_sRc'),async()=>{const d0=await check($m('#gs_sRp').value);if(!d0)return msg(m,'رمز فعلی اشتباه است');
+   if(cfg.enc){if(!cfg.wk)return msg(m,'ابتدا یک‌بار رمز را تغییر دهید تا داده به قالب جدید منتقل شود');if(!dek)await setDek(await unwrapKey(d0.k,cfg.wk))}
+   const RC=await addRecovery(cfg);saveCfg();log('rc-new');done('',RC,'کد بازیابی جدید')});
+  if($m('#gs_sEt'))$m('#gs_sEt').onclick=busy($m('#gs_sEt'),async()=>{const p=$m('#gs_sEp').value,d0=await check(p);if(!d0)return msg(m,'رمز فعلی اشتباه است');
+   if(cfg.enc){msg(m,'در حال انجام…',1);const recs=await DB.all();cfg.enc=false;saveCfg();for(const o of recs)await _put(o);delete cfg.wk;delete cfg.wr;delete cfg.wa;delete cfg.as;delete cfg.es;dek=null;saveCfg();log('enc-off');done('رمزنگاری غیرفعال شد')}
+   else{const ac=await needAdm($m('#gs_sAdm2')&&$m('#gs_sAdm2').value);msg(m,'در حال انجام…',1);await setDek(rnd(32));cfg.wk=await wrapKey(d0.k,dek);cfg._wantWr=true;const RC=await addRecovery(cfg);delete cfg._wantWr;if(ac)await addAdminWrap(cfg,ac);await encryptAllWith(key);cfg.enc=true;saveCfg();log('enc-on');done('',RC,'رمزنگاری فعال شد — کد بازیابی تازه')}});
   if($m('#gs_sOff'))$m('#gs_sOff').onclick=busy($m('#gs_sOff'),async()=>{const p=$m('#gs_sDp').value;if(!await verify(p))return msg(m,'رمز فعلی اشتباه است');
    if(!await dlg('قفل حذف شود؟'+(cfg.enc?' داده‌ها هم از حالت رمزنگاری خارج می‌شوند.':'')))return;
    if(cfg.enc){const recs=await DB.all();cfg.enc=false;saveCfg();for(const o of recs)await _put(o);log('enc-off')}
-   cfg=null;saveCfg();key=null;unlocked=true;log('lock-off');openUI();msg(document.querySelector('.gnsm'),'قفل حذف شد',1)});
+   cfg=null;saveCfg();key=null;dek=null;unlocked=true;log('lock-off');done('قفل حذف شد')});
   $m('#gs_bMk').onclick=()=>{const p=$m('#gs_bP').value;if(!p||p.length<MINPW)return msg(m,'رمز پشتیبان باید حداقل '+fa(MINPW)+' نویسه باشد');bkPw=p;m.remove();const b=document.getElementById('bkMake');if(b&&b.onclick)b.onclick();else bkPw=null};
   $m('#gs_bRs').onclick=()=>{const p=$m('#gs_bP').value;if(!p)return msg(m,'رمز فایل پشتیبان را وارد کنید');$m('#gs_bFile').value='';$m('#gs_bFile').click()};
   $m('#gs_bFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{msg(m,'در حال رمزگشایی…',1);const txt=await decFile(f,$m('#gs_bP').value);const dt=new DataTransfer();dt.items.add(new File([txt],'restore.json',{type:'application/json'}));const inp=document.getElementById('bkFile');inp.files=dt.files;log('bk-restore');m.remove();inp.dispatchEvent(new Event('change'))}catch(er){log('bk-fail');msg(m,er.message)}};
   $m('#gs_sLx').onclick=()=>{const t=logs().map(x=>x.t+'\t'+x.e+'\t'+x.d).join('\n');_sb('geonegar-security-log-'+Date.now()+'.txt',new Blob([t],{type:'text/plain'}),['text/plain'],false)};
-  $m('#gs_sLc').onclick=async()=>{if(!await dlg('گزارش رویدادها پاک شود؟'))return;LS.d(LOGK);log('log-clear');renderLog()}}
+  $m('#gs_sLc').onclick=async()=>{if(!await dlg('گزارش رویدادها پاک شود؟'))return;LS.d(LOGK);log('log-clear');renderLog()};
+  return m}
  /* دکمه در تنظیمات */
  function addBtn(){const s=document.getElementById('sSet');if(!s||document.getElementById('gnSecBtn'))return;const h=s.querySelector('.shd')||s.querySelector('h3');if(!h)return;
   const d=document.createElement('div');d.id='gnSecBtn';d.style.cssText='margin:6px 0 10px';d.innerHTML='<button type="button" class="btn" style="width:100%;min-height:46px">🔒 امنیت داده‌ها (قفل، رمزنگاری، پشتیبان)</button>';h.insertAdjacentElement('afterend',d);d.firstChild.onclick=openUI}
@@ -3931,9 +4015,10 @@ function mkLayer(name,geo,user,sv){
  L_.sym=sv&&sv.sym?cleanSym(sv.sym):null;
  L_.lab=sv&&sv.lab?cleanLab(sv.lab):null;L_.schema=sv&&sv.schema||null;L_.newCols=(sv&&sv.newCols)||[];L_.group=(sv&&sv.group)||null;
  L_.big=!user&&isBigPts(geo);
+ const bigVec=!user&&!L_.big&&((geo&&geo.features)||[]).length>=3000;
  L_.lyr=L_.big?new BigPts(L_).addData(geo):L.geoJSON(geo,{
   filter:f=>!symHidden(L_,f),
-  style:f=>{const z=isZoneF(f);return{color:symColor(L_,f)||L_.color,weight:3,fillOpacity:(L_.fill!==false&&!z)?.25:0,dashArray:(L_.dash||z)?'9 7':null}},
+  style:f=>{const z=isZoneF(f);return{color:symColor(L_,f)||L_.color,weight:bigVec?2.5:3,smoothFactor:bigVec?2.5:1,fillOpacity:(L_.fill!==false&&!z)?.25:0,dashArray:(L_.dash||z)?'9 7':null}},
   onEachFeature:(f,l)=>{const mark=g=>{if(g&&g.eachLayer)g.eachLayer(c=>mark(c));else if(g){g._wgTop=l;g._wgFeature=f}};mark(l)},
   pointToLayer:(f,ll)=>{
    const col=symColor(L_,f)||L_.color;
@@ -5852,10 +5937,11 @@ $('rtClr').onclick=rtClear;
 $('rtSwap').onclick=()=>{if(!rt.A||!rt.B)return toast('هر دو نقطه لازم است');const a=rt.A,b=rt.B;rt.A=b;rt.B=a;rt.mA.setLatLng(b);rt.mB.setLatLng(a);rtCalc()};
 $('rtSave').onclick=async()=>{
  if(!rt.res)return toast('ابتدا مسیر را محاسبه کنید');
+ {const sig=rt.res.coords.length+'|'+Math.round(rt.res.len)+'|'+rt.res.coords[0].join(',');if(layers.some(l=>l.rtSig===sig))return toast('این مسیر قبلاً به لایه‌ها افزوده شده است',4000);window.__rtSig=sig}
  const fx=await userFix(true);if(!fx||!rt.res)return;
  const r=rt.res,geo={type:'FeatureCollection',features:[{type:'Feature',properties:{'نام':'مسیر','طول (متر)':Math.round(r.len*10)/10,'روش':r.method,...(r.dur?{'زمان (دقیقه)':Math.round(r.dur/60),'ترافیک':r.traffic?'لحاظ شده':'لحاظ نشده'}:{}),'مبدأ':rt.A.lat.toFixed(6)+', '+rt.A.lng.toFixed(6),'مقصد':rt.B.lat.toFixed(6)+', '+rt.B.lng.toFixed(6),'تاریخ شمسی':jalali(),'زمان':greg()},geometry:{type:'LineString',coordinates:r.coords.map(c=>[+c[0].toFixed(7),+c[1].toFixed(7)])}}]};
  applyStamp(geo.features[0],fx,'ایجاد');
- addLayer('مسیر '+fmtD(r.len),geo)};
+ addLayer('مسیر '+fmtD(r.len),geo);{const sg=window.__rtSig;let n=0;const iv=setInterval(()=>{const L2=layers.find(l=>l.name===('مسیر '+fmtD(r.len))&&!l.rtSig);if(L2){L2.rtSig=sg;clearInterval(iv)}else if(++n>20)clearInterval(iv)},150)}toast('لایه‌ی مسیر ساخته شد',3000)};
 function rtLine(){const a=rt.A,b=rt.B;return{coords:[[a.lng,a.lat],[b.lng,b.lat]],len:turf.distance([a.lng,a.lat],[b.lng,b.lat],{units:'meters'}),dur:null,method:'خط مستقیم (فاصله هوایی)',straight:true}}
 function rtVia(r){try{const m=new Map();(r.legs||[]).forEach(l=>(l.steps||[]).forEach(s=>{const n=(s.name||'').trim();if(!n||!(s.distance>0))return;const o=m.get(n)||{d:0,i:m.size};o.d+=s.distance;m.set(n,o)}));return[...m].sort((a,b)=>b[1].d-a[1].d).slice(0,2).sort((a,b)=>a[1].i-b[1].i).map(x=>x[0])}catch(e){return[]}}
 async function rtOnline(p){
@@ -9958,7 +10044,7 @@ const st=applyStamp;applyStamp=function(f,fx,kind){const x=st.apply(this,argumen
 #gnSpdHud b{font-size:24px;font-weight:700}#gnSpdHud small{font-size:10px;margin-top:3px;opacity:.9;direction:ltr}</style>
 <script>
 /* موقعیت من: سبز و سرعت هنگام حرکت، نارنجی هنگام توقف، دنبال‌کردن نقشه تا وقتی کاربر آن را جابه‌جا نکند */
-(()=>{let follow=true,zoomIn=false,last=null,at=0,head=null,kmh=0,lock=null,pend=null;window.gnFollow=()=>follow;window.gnFollowSet=v=>{follow=v};
+(()=>{let follow=true,zoomIn=false,last=null,at=0,head=null,kmh=0,lock=null,pend=null,gUp=0,gDn=0,gMov=false,spv=0;window.gnFollow=()=>follow;window.gnFollowSet=v=>{follow=v};
 const busy=()=>mkMode||ruler||(ed.active&&ed.mode!=='attr')||(idm.active&&idm.phase==='draw')||rt.pick||(map._popup&&map.hasLayer(map._popup));
 const brg=(a,b)=>{const r=Math.PI/180,d=(b[1]-a[1])*r,y=Math.sin(d)*Math.cos(b[0]*r),x=Math.cos(a[0]*r)*Math.sin(b[0]*r)-Math.sin(a[0]*r)*Math.cos(b[0]*r)*Math.cos(d);return(Math.atan2(y,x)/r+360)%360};
 const awake=async()=>{try{if(watchId!==null&&!document.hidden&&navigator.wakeLock&&(!lock||lock.released))lock=await navigator.wakeLock.request('screen')}catch(e){}};
@@ -9973,24 +10059,26 @@ function draw(){if(!meM)return;const m=meM.getElement(),e=m&&m.querySelector('.m
  if(meM.getTooltip())meM.unbindTooltip();let h=document.getElementById('gnSpdHud');if(!h){h=document.createElement('div');h.id='gnSpdHud';h.innerHTML='<b></b><small>km/h</small>';document.body.appendChild(h)}if(go){h.firstChild.textContent=Math.round(kmh).toLocaleString('fa-IR');h.style.display='flex'}else h.style.display='none'}
 $('bM').addEventListener('click',()=>{follow=true;zoomIn=true;if(myPos&&watchId!==null){map.setView(myPos,Math.max(map.getZoom(),18),{animate:false});zoomIn=false}});
 const nav=updNav;updNav=function(){const x=nav.apply(this,arguments);if(!myPos||!meM||watchId===null||!myFix)return x;awake();
- if(myFix.t!==at){at=myFix.t;let v=myFix.spd;const ac=myFix.acc||0;if(v!=null&&!(isFinite(v)&&v>=0&&v<=70))v=null;let r=v;
+ if(myFix.t!==at){at=myFix.t;let v=myFix.spd;const ac=myFix.acc||0;if(v!=null&&!(isFinite(v)&&v>=0&&v<=70))v=null;if(v!=null&&v<1.2)v=0;const bad=ac>40;let r=bad?null:v;
   if(!last)last={p:myPos,t:at,ac};
-  else{const d=map.distance(last.p,myPos),dt=(at-last.t)/1000,moved=d>=Math.max(4,Math.min(ac*.5,25)),jump=!!(last.ac&&ac&&(ac>last.ac*2.2||last.ac>ac*2.2));
-   if(r==null&&!jump&&dt>=.5){if(moved)r=d/dt;else if(dt>5)r=0}
+  else{const d=map.distance(last.p,myPos),dt=(at-last.t)/1000,moved=d>=Math.max(6,Math.min(ac*1.2,60)),jump=!!(last.ac&&ac&&(ac>last.ac*2.2||last.ac>ac*2.2));
+   if(r==null&&!bad&&!jump&&dt>=.8){if(moved)r=d/dt;else if(dt>5)r=0}
    if(moved||jump){if(moved&&!jump)head=brg(last.p,myPos);last={p:myPos,t:at,ac}}}
   if(r!=null&&r>70)r=null;
   if(r!=null&&r>=1&&myFix.hd!=null&&isFinite(myFix.hd))head=myFix.hd;
   /* شروع حرکت یا جهش ناگهانی فقط با دو نمونه‌ی هم‌خوان پذیرفته می‌شود؛ پس از آن میانگین هموار */
-  const pv=kmh/3.6;let sp=pv;
+  const pv=spv;let sp=pv;
   if(r!=null){if(r<.7){sp=0;pend=null}
    else if(pv===0||r>pv*2.5+3){if(pend!=null&&Math.abs(pend-r)<=Math.max(2,pend*.5)){sp=(pend+r)/2;pend=null}else{pend=r;sp=pv}}
    else{sp=pv*.5+r*.5;pend=null}}
-  kmh=sp>=.7?sp*3.6:0}
+  spv=sp;
+  if(!bad&&r!=null){if(sp>=1.2){gUp++;gDn=0}else{gDn++;gUp=0}if(!gMov&&gUp>=2)gMov=true;else if(gMov&&gDn>=3)gMov=false}
+  kmh=gMov&&sp>=1.0?sp*3.6:0}
  draw();
  if(follow){if(zoomIn){zoomIn=false;map.setView(myPos,Math.max(map.getZoom(),18),{animate:false})}
   else if(!busy()&&map.latLngToContainerPoint(myPos).distanceTo(map.getSize().divideBy(2))>4)map.panTo(myPos,{animate:true,duration:.7})}
  return x};
-setInterval(()=>{if(watchId===null||Date.now()-at>5000){if(kmh||watchId===null){kmh=0;draw()}}},1000)})();
+setInterval(()=>{if(watchId===null||Date.now()-at>5000){if(kmh||watchId===null){kmh=0;spv=0;gMov=false;gUp=gDn=0;draw()}}},1000)})();
 </script>
 <script>
 /* خط: ساخت گره روی همه‌ی خطوط روشن، با یا بدون لایه‌ی مقصد */
@@ -10788,10 +10876,11 @@ const name=w=>{const p=rt[w];if(!p)return w==='A'?'مبدأ را انتخاب ک
 function refresh(){document.getElementById('gmA').textContent=name('A');document.getElementById('gmB').textContent=name('B');
  const m=$('rtMode').value;box.querySelectorAll('#gmModes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m))}
 /* انتخاب‌گر */
-function choose(w){const o=document.createElement('div');o.id='gmChoose';const nm=w==='A'?'مبدأ':'مقصد';
- o.innerHTML='<div><b>'+nm+' را چگونه تعیین کنید؟</b><button data-a="map">📍 انتخاب روی نقشه</button><button data-a="se">🔍 از نتیجه‌ی جستجو</button>'+(w==='A'?'<button data-a="me">🎯 موقعیت من</button>':'')+'<button data-a="x">انصراف</button></div>';
+const isMe=w=>{const p=rt[w],m=MP();return !!(p&&m&&hav(p.lng,p.lat,m[1],m[0])<20)};
+function choose(w){const o=document.createElement('div');o.id='gmChoose';const nm=w==='A'?'مبدأ':'مقصد';const canMe=!isMe(w==='A'?'B':'A');
+ o.innerHTML='<div><b>'+nm+' را چگونه تعیین کنید؟</b><button data-a="map">📍 انتخاب روی نقشه</button><button data-a="se">🔍 از نتیجه‌ی جستجو</button>'+(canMe?'<button data-a="me">🎯 موقعیت من</button>':'')+'<button data-a="x">انصراف</button></div>';
  document.body.appendChild(o);o.onclick=e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a&&e.target!==o)return;o.remove();if(!a||a==='x')return;
-  if(a==='map'){$('rt'+w).onclick();sh.classList.add('peek');}else if(a==='se')$('rt'+w+'S').onclick();else if(a==='me')$('rtMe').onclick()}}
+  if(a==='map'){$('rt'+w).onclick();sh.classList.add('peek');}else if(a==='se')$('rt'+w+'S').onclick();else if(a==='me'){if(!MP())return toast('ابتدا «موقعیت من» را فعال کنید');rtSet(w,L.latLng(MP()[0],MP()[1]))}}}
 document.getElementById('gmCA').onclick=()=>choose('A');document.getElementById('gmCB').onclick=()=>choose('B');
 document.getElementById('gmSv').onclick=()=>$('rtSave').onclick();document.getElementById('gmDl').onclick=()=>{$('rtClr').onclick();toast('مسیر حذف شد',2500)};
 box.querySelector('#gmModes').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('rtMode').value=b.dataset.m;refresh();if(rt.A&&rt.B)rtCalc()};
