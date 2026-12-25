@@ -6,7 +6,7 @@
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.09-r25';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.10-r1';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
 const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -30,9 +30,9 @@ document.getElementById('gnNvTx').textContent='به‌روزرسانی کامل 
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#087fbd">
 <script>try{var __t=JSON.parse(localStorage.getItem("webgis_settings")||"{}").theme,__h=new Date().getHours();document.documentElement.dataset.theme=(__t==="dark"||(__t==="auto"&&(__h<6||__h>=18)))?"dark":"light"}catch(e){}</script>
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=01.01.09">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=01.01.09">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=01.01.09">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=01.01.10">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=01.01.10">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=01.01.10">
 <link rel="stylesheet" href="lib/leaflet.min.css">
 <style>
 :root{--bg:#f4f6f3;--fg:#17261f;--pri:#1f6f5c;--pri2:#e8f1ee;--bd:#cfd9d3}
@@ -1007,9 +1007,9 @@ return new Promise(function(r){res=r})}})();
 <g fill="#e53935"><use href="#gnPin" x="440" y="165" width="60" height="60" opacity=".5"/><use href="#gnPin" x="70" y="225" width="40" height="40" opacity=".28"/><use href="#gnPin" x="505" y="440" width="38" height="38" opacity=".26"/><use href="#gnPin" x="300" y="95" width="34" height="34" opacity=".22"/></g></svg><div id="gnCard"></div></div>
 <div id="startupSplash" role="status" aria-label="در حال آماده‌سازی ژئونگار">
  <div id="startupBrand">ژئونگار</div>
- <div id="startupLogoWrap"><img id="startupLogo" src="icon.svg?v=01.01.09" alt="نشان ژئونگار"></div>
+ <div id="startupLogoWrap"><img id="startupLogo" src="icon.svg?v=01.01.10" alt="نشان ژئونگار"></div>
  <div id="startupCaption">سامانه اطلاعات مکانی</div>
- <div id="startupVer">نسخه ۰۱.۰۱.۰۹</div>
+ <div id="startupVer">نسخه ۰۱.۰۱.۱۰</div>
 </div>
 
 <div id="map"></div><div id="cross"></div><div id="mkCenterPin" class="gnpin" aria-hidden="true"><svg viewBox="0 0 44 60" aria-hidden="true"><circle cx="22" cy="19" r="17" fill="#5b5ff5" stroke="#fff" stroke-width="2.5"/><circle cx="22" cy="19" r="6.5" fill="#fff"/><rect x="20.8" y="36" width="2.4" height="22" rx="1.2" fill="#3b3f63"/></svg><i></i></div>
@@ -1831,17 +1831,18 @@ function mbAuto(){
  else if(MBL.hid.length&&(!off||!MBL.mb)){MBL.hid.forEach(id=>{const l=baseL[id];if(l&&!map.hasLayer(l))l.addTo(map)});MBL.hid=[];mbRedraw()}
  mbHint(off&&!MBL.mb)}
 addEventListener('offline',mbAuto);addEventListener('online',mbAuto);
-async function mbUse(blob,src,name,noFit){
+async function mbUse(blob,src,name,noFit,show){
+ const was=!!(MBL.layer&&map.hasLayer(MBL.layer));show=show||was;
  const mb=await MBT.open(blob);
  MBL.mb=mb;MBL.blob=blob;MBL.src=src;MBL.name=name||blob.name||'';
- mbMake();mbRender();
+ mbMake();if(show&&!map.hasLayer(MBL.layer)){MBL.layer.addTo(map);MBL.autoOn=false}mbRender();
  if(noFit)mbEnsure();else await mbFit();
  mbAuto()}
 $('mbPick').onclick=()=>{$('mbFile').value='';$('mbFile').click()};
 $('mbHintBtn').onclick=()=>$('mbPick').onclick();
 $('mbFile').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
- try{toast('در حال خواندن فهرست فایل ...',2500);await mbUse(f,'direct',f.name);toast(navigator.onLine?'نقشه بارگذاری شد؛ با اینترنت فعال از «کنترل لایه‌ها» قابل انتخاب است':'نقشه بارگذاری شد',5000)}
+ try{toast('در حال خواندن فهرست فایل ...',2500);await mbUse(f,'direct',f.name,false,true);toast('نقشه‌ی MBTiles بارگذاری شد و روی نقشه نمایش داده می‌شود',5000)}
  catch(err){toast('❌ '+err.message,9000)}};
 $('mbFit').onclick=()=>{if(!MBL.mb)return toast('ابتدا فایل MBTiles را انتخاب کنید');mbFit()};
 $('mbOp').oninput=e=>{mbLS.set('mbt_op',e.target.value);if(MBL.layer)MBL.layer.setOpacity(+e.target.value)};
@@ -7492,7 +7493,7 @@ function uiBuild(){
  const end=()=>{if(!cur)return;const t=cur;clearTimeout(tm);tm=setTimeout(()=>{t.classList.remove('pressing');if(cur===t)cur=null},170)};
  ['pointerup','pointercancel','pointerleave','dragstart'].forEach(ev=>document.addEventListener(ev,end,{passive:true,capture:true}));
  document.addEventListener('touchstart',function(){},{passive:true})})();
-const APP_VER='01.01.09'; try{localStorage.removeItem('webgis_geo')}catch(e){} /* major.minor.counter — the last number grows by 1 with every change */
+const APP_VER='01.01.10'; try{localStorage.removeItem('webgis_geo')}catch(e){} /* major.minor.counter — the last number grows by 1 with every change */
 $('verLbl').textContent='ژئونگار — نسخه '+APP_VER.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);{const sv=document.getElementById('startupVer');if(sv)sv.textContent='نسخه '+APP_VER.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])}
 $('bMore').onclick=()=>openSheet('sMore');
 $('bFx').onclick=()=>openSheet('sFix');$('bReport').onclick=()=>openSheet('sReport');$('bPx').onclick=()=>openSheet('sPrx');$('bSet').onclick=()=>openSheet('sSet');$('bGd').onclick=()=>openSheet('sGuide');
@@ -10253,7 +10254,7 @@ const C=L.Control.extend({options:{position:'topright'},onAdd(){const d=L.DomUti
  L.DomEvent.disableClickPropagation(d);L.DomEvent.on(a,'click',e=>{L.DomEvent.stop(e);start()});return d}});
 const ctl=new C().addTo(map),bm=g('bM')&&g('bM').closest('.leaflet-control');if(bm)bm.after(ctl.getContainer());
 const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const fa=(n,d)=>{if(d!=null&&Number.isFinite(+n))n=(+n).toFixed(d).replace(/\.0+$/,'');return String(n).replace(/\d/g,c=>'۰۱۲۳۴۵۶۷۸۹'[c])};
 function setSt(t,q,stale,tt){const x=g('arStT'),d=g('arDot');if(!x)return;x.textContent=t;d.className=q+(stale?' stale':'');g('arSt').title=tt||''}
 function sums(){if(!S)return;try{arSums()}catch(e){}const s=(id,t)=>{const e=g(id);if(e)e.textContent=t};s('arSumFix','جهت '+fa(Math.round(S.off))+'° · خودکار '+(S.auto?'روشن':'خاموش')+((S.po[0]||S.po[1])?' · موقعیت اصلاح‌شده':''));s('arSumRad',(S.rmode==='auto'?'خودکار · ':'')+fa(S.radius)+' م');s('arSumCam',(S.dock?'مشخصات خودکار روشن':'مشخصات خودکار خاموش')+' · '+fa(S.groundHeight.toFixed(1)).replace('.','٫')+' متر');s('arSumAdv','حداکثر اصلاح '+fa(S.mx)+' م')}
 function openSec(id){document.querySelectorAll('#arSettingsPanel>details').forEach(o=>{o.open=o.id===id})}
@@ -10387,11 +10388,22 @@ function build(){const f=S.fix,k=Math.cos(f.lat*D)*111320,nm=new Map(),pts=[],se
  const add=(G,F,l,col)=>{if(!G)return;const c=G.coordinates;switch(G.type){case'Point':pt(c,F,l,col);break;case'MultiPoint':c.forEach(p=>pt(p,F,l,col));break;case'LineString':line(c,F,l,false,col);break;case'MultiLineString':c.forEach(r=>line(r,F,l,false,col));break;
   case'Polygon':c.forEach(r=>line(r,F,l,true,col));break;case'MultiPolygon':c.forEach(P=>P.forEach(r=>line(r,F,l,true,col)));break;case'GeometryCollection':G.geometries.forEach(x=>add(x,F,l,col))}};
  cand.forEach(c=>{if(c.d<=R)add(c.G,c.F,c.l,symColor(c.l,c.F)||c.l.color)});
+ {const g=new Map(),o=[];pts.forEach(p=>{let m=g.get(p.l);if(!m){m=new Map();g.set(p.l,m)}const cx0=Math.floor(p.x/1.5),cy0=Math.floor(p.y/1.5);let q=null;for(let i=-1;i<=1&&!q;i++)for(let j=-1;j<=1&&!q;j++){const c=m.get((cx0+i)+','+(cy0+j));if(c&&Math.hypot(c.x-p.x,c.y-p.y)<1.2)q=c}if(q){q.dup=(q.dup||1)+1;if(!realName(q.f)&&realName(p.f))q.f=p.f}else{m.set(cx0+','+cy0,p);o.push(p)}});pts.length=0;o.forEach(p=>pts.push(p))}
  pts.sort((a,b)=>a.d-b.d);segs.sort((a,b)=>a.d-b.d);{const tg=[];pts.slice(0,60).forEach(p=>tg.push({x:p.x,y:p.y,d:p.d,col:p.col||colOf(p.l),k:'p',f:p.f,l:p.l}));const seen=new Set();for(const s of segs){if(seen.has(s.f))continue;seen.add(s.f);tg.push({x:s.x,y:s.y,d:s.d,col:s.col||colOf(s.l),k:s.poly?'g':'l',f:s.f,l:s.l});if(seen.size>=30)break}tg.sort((a,b)=>a.d-b.d);S.tg=tg}S.nodes=[...nm.values()].filter(o=>(o.fs.size>1||o.e)&&Math.hypot(o.x,o.y)<=R).sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y)).slice(0,80);S.pts=pts.slice(0,400);S.segs=segs.slice(0,5000);S.nFeat=cand.filter(c=>c.d<=R).length;S.built={lat:f.lat,lon:f.lon,r:R,t:Date.now()};segUi()}
 const PAL=['#22d3ee','#4ade80','#fb923c','#a78bfa','#f87171','#38bdf8'],colOf=l=>l.color||PAL[Math.max(0,layers.indexOf(l))%PAL.length];
 const VK=/^(value|valve)[\s_\-]*id$/i,vcache=new WeakMap();
 function valveKey(l){if(vcache.has(l))return vcache.get(l);let k=null;const F=l.geo.features||[];for(let i=0;i<Math.min(F.length,40)&&!k;i++){const p=F[i].properties||{};k=Object.keys(p).find(x=>VK.test(x))||null}if(!k&&/valve|شیر/i.test(l.name))k='';vcache.set(l,k);return k}
-const nameOf=(F,l)=>String((F.properties&&(F.properties['نام']||F.properties['name']||F.properties['Name']))||(valveKey(l)!=null?'شیر':l.name));
+const NKF=['نام','نامعارضه','اسم','عنوان','برچسب','لیبل'],NKE=['name','title','label','featurename','fname','names'];
+const nK=s=>String(s).toLowerCase().replace(/[\u200c\s_\-.:]+/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
+const CNTK=/^(id|fid|oid|gid|objectid|objid|ogcfid|cnt|count|counter|seq|index|idx|no|num|number|serial|sn|rowid|row|rownum|ردیف|شمارنده|شمارهردیف|شردیف|ترتیب|تعداد)$/;
+const okV=v=>{if(v==null)return false;const s=String(v).trim();return s!==''&&!/^data:/i.test(s)&&s.length<=200};
+const realName=F=>{const p=F&&F.properties;if(!p)return null;const m=Object.keys(p).map(k=>[k,nK(k)]);
+ for(const w of NKF.concat(NKE)){const h=m.find(x=>x[1]===w&&okV(p[x[0]]));if(h)return String(p[h[0]]).trim()}
+ const h2=m.find(x=>(x[1].includes('name')||x[1].includes('نام'))&&!CNTK.test(x[1])&&okV(p[x[0]]));return h2?String(p[h2[0]]).trim():null};
+const firstCol=F=>{const p=F&&F.properties;if(!p)return null;for(const k of Object.keys(p)){if(k[0]==='_'||CNTK.test(nK(k)))continue;if(okV(p[k]))return String(p[k]).trim()}return null};
+const nameOf=(F,l)=>realName(F)||(valveKey(l)!=null?'شیر':null)||firstCol(F)||String(l.name);
+const cardTxt=v=>{const p=v.p,vk=valveKey(p.l);let s=dist(p.d);if(vk){const id=p.f.properties&&p.f.properties[vk];if(id!=null&&id!=='')s+=' · '+String(id).slice(0,10)}if(p.dup>1)s+=' · '+fa(p.dup)+' عارضه';return{n:nameOf(p.f,p.l),s}};
+const fitTx=(cx,t,mw)=>{if(cx.measureText(t).width<=mw)return t;let a=t;while(a.length>1&&cx.measureText(a+'…').width>mw)a=a.slice(0,-1);return a+'…'};
 const propSummary=F=>{const p=F&&F.properties||{},ks=Object.keys(p).filter(k=>!['نام','name','Name'].includes(k)&&p[k]!=null&&String(p[k]).trim()!=='');return ks.slice(0,1).map(k=>String(k)+': '+String(p[k]).slice(0,24)).join('')};
 function rr(cx,x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 function glyph(cx,v,x,y,s){cx.save();cx.translate(x,y);cx.scale(s,s);cx.strokeStyle='#fff';cx.fillStyle='#fff';cx.lineWidth=2.2;cx.lineCap='round';cx.lineJoin='round';
@@ -10419,7 +10431,7 @@ function frame(){if(!S)return;S.raf=requestAnimationFrame(frame);const cx=S.cx;c
   gr.addColorStop(0,'#fff');gr.addColorStop(.4,col);gr.addColorStop(1,col);cx.save();cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=6;cx.fillStyle=gr;cx.beginPath();cx.arc(p[0],p[1],r,0,7);cx.fill();cx.restore();cx.strokeStyle='#fff';cx.lineWidth=1.6;cx.stroke()})
  /* کارت‌های شناور (حداکثر ۸، بدون هم‌پوشانی) */
  const items=[];S.pts.forEach(p=>{const c=cam(m,p.x,p.y,-gh+1.1),b=cam(m,p.x,p.y,-gh);if(c[2]<.8)return;const t=scr(c,fl),B=scr(b,fl);if(t[0]<-40||t[0]>S.W+40||t[1]<-40||t[1]>S.Hc+40)return;items.push({p,t,b:B,sc:Math.max(.74,Math.min(1.05,1.15-p.d/700))})});
- const placed=[];for(const v of items){if(placed.length>=CARD)break;const w=184*v.sc,h=62*v.sc;let r={x:v.t[0]-w/2,y:v.t[1]-h-12,w,h},n=0;const ov=u=>!(r.x>u.r.x+u.r.w+4||r.x+r.w<u.r.x-4||r.y>u.r.y+u.r.h+4||r.y+r.h<u.r.y-4);
+ const placed=[];for(const v of items){if(placed.length>=CARD)break;const ct=cardTxt(v);v.ct=ct;cx.font='bold '+Math.round(13.5*v.sc)+'px sans-serif';const w1=cx.measureText(ct.n).width;cx.font=Math.round(11*v.sc)+'px sans-serif';const w2=cx.measureText(ct.s).width,h=50*v.sc,w=Math.min(S.W-16,Math.max(110*v.sc,Math.max(w1,w2)+(h-10*v.sc)+26*v.sc));let r={x:Math.max(4,Math.min(S.W-w-4,v.t[0]-w/2)),y:v.t[1]-h-12,w,h},n=0;const ov=u=>!(r.x>u.r.x+u.r.w+4||r.x+r.w<u.r.x-4||r.y>u.r.y+u.r.h+4||r.y+r.h<u.r.y-4);
   while(placed.some(ov)&&n<4){r.y-=h+6;n++}if(placed.some(ov)||r.y<110||r.y+r.h>S.Hc-170)continue;v.r=r;placed.push(v)}
  const plS=new Set(placed);items.forEach(v=>{if(plS.has(v))return;const col=v.p.col||colOf(v.p.l);cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(v.b[0],v.b[1]);cx.lineTo(v.t[0],v.t[1]);cx.stroke();cx.fillStyle=col;cx.beginPath();cx.arc(v.t[0],v.t[1],7,0,7);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke();S.hits.push({r:{x:v.t[0]-14,y:v.t[1]-14,w:28,h:28},p:v.p})});
  S.placed=placed;S.anch=null;S.tgt=null;if(S.cal){const an=[];placed.forEach(v=>an.push({x:v.p.x,y:v.p.y,sx:v.b[0],sy:v.b[1],name:nameOf(v.p.f,v.p.l),pt:v.p,w:0}));
@@ -10433,8 +10445,8 @@ function frame(){if(!S)return;S.raf=requestAnimationFrame(frame);const cx=S.cx;c
   if(sel){cx.strokeStyle='#facc15';cx.lineWidth=3.5;rr(cx,r.x,r.y,r.w,r.h,10*v.sc);cx.stroke()}
   cx.fillStyle='#fff';cx.beginPath();cx.moveTo(v.t[0]-6,r.y+r.h-1);cx.lineTo(v.t[0]+6,r.y+r.h-1);cx.lineTo(v.t[0],r.y+r.h+8);cx.fill();
   const bs=r.h-10*v.sc,bx=r.x+r.w-bs-5*v.sc,by=r.y+5*v.sc;cx.fillStyle=col;rr(cx,bx,by,bs,bs,8*v.sc);cx.fill();lyIcon(cx,ikOf(v.p.l,isV),bx+bs/2,by+bs/2,bs/24*.78,col);
-  cx.direction='rtl';cx.textAlign='right';cx.fillStyle='#111';cx.font='bold '+Math.round(13.5*v.sc)+'px sans-serif';cx.fillText(nameOf(v.p.f,v.p.l).slice(0,16),bx-7*v.sc,r.y+r.h*.34);
-  cx.fillStyle='#555';cx.font=Math.round(10.5*v.sc)+'px sans-serif';const ps=propSummary(v.p.f);cx.fillText(ps.slice(0,28),bx-7*v.sc,r.y+r.h*.61);cx.font=Math.round(10.5*v.sc)+'px sans-serif';let sub=dist(v.p.d);if(isV&&vk){const id=v.p.f.properties&&v.p.f.properties[vk];if(id!=null&&id!=='')sub+=' · '+String(id).slice(0,10)}cx.fillText(sub,bx-7*v.sc,r.y+r.h*.74);cx.direction='ltr';
+  cx.direction='rtl';cx.textAlign='right';const ct=v.ct||cardTxt(v),tw=r.w-bs-19*v.sc;cx.fillStyle='#111';cx.font='bold '+Math.round(13.5*v.sc)+'px sans-serif';cx.fillText(fitTx(cx,ct.n,tw),bx-7*v.sc,r.y+r.h*.40);
+  cx.fillStyle='#555';cx.font=Math.round(11*v.sc)+'px sans-serif';cx.fillText(fitTx(cx,ct.s,tw),bx-7*v.sc,r.y+r.h*.76);cx.direction='ltr';
   S.hits.push({r,p:v.p})});
  if(S.cal&&S.tgt){const t=S.tgt;cx.strokeStyle='#facc15';cx.lineWidth=3;cx.beginPath();cx.arc(t.sx,t.sy,16,0,7);cx.stroke();cx.font='bold 12px sans-serif';cx.direction='rtl';cx.textAlign='center';const w=cx.measureText(t.name).width+14;cx.fillStyle='rgba(15,23,42,.85)';cx.fillRect(t.sx-w/2,t.sy+22,w,20);cx.fillStyle='#facc15';cx.fillText(t.name,t.sx,t.sy+36);cx.direction='ltr'}
  drawExtra(cx,m,fl,gh,f);drawNear(cx,m,fl,gh,f);drawNav(cx,hd,fl);g('arCross').hidden=!S.cal;
@@ -10555,7 +10567,7 @@ function tap(e){if(S.gnd){gndTap(e);return}if(!g('arSettingsPanel').classList.co
  cd.innerHTML='<button type="button" class="arX" id="arCl" aria-label="بستن">×</button><div class="arCh2">'+icSvg(ikOf(b.l,valveKey(b.l)!=null),E(symColor(b.l,b.F)||b.l.color||'#999'),28)+'<div><b>'+E(nameOf(b.F,b.l))+'</b><small>'+E(b.l.name)+'</small></div><span>'+dist(b.d)+'</span></div><div class="arPh" hidden></div><div class="arTbl">'+arAttributesHtml(b.F.properties||{})+'</div>';cd.hidden=false;arPhotosInto(cd.querySelector('.arPh'),b.F.properties,nameOf(b.F,b.l));S.ov.classList.add('arPop');
  g('arCl').onclick=closeCard}
 function closeCard(){const c=g('arCard');if(c)c.hidden=true;if(S)S.ov.classList.remove('arPop')}
-window.gnAR={state:()=>S&&{pts:S.pts,segs:S.segs,fix:S.fix,W:S.W,Hc:S.Hc,placed:S.placed.map(v=>({n:nameOf(v.p.f,v.p.l),v:valveKey(v.p.l)!=null,r:v.r})),off:S.off,trim:S.trim,fov:S.fov,decl:S.declOn?S.declV:0,xtra:S.xtra,beepN:S.beepN,nearP:S.nearP&&{d:S.nearP.d,ln:!!S.nearP.ln},tg:S.tg&&S.tg.length,strip:!!S.stripOK,radius:S.radius,rmode:S.rmode,nFeat:S.nFeat,target:S.tgt&&S.tgt.name},proj:(x,y,z)=>{const m=rot();if(!m)return null;const c=cam(m,x,y,z);return{c,s:scr(c,foc())}},calOn:v=>calOn(v),calApply:()=>calApply(),stop,core:{smartRadius:arSmartRadius,boxDist:arBoxDist,geoMin:arGeoMin}}})();
+window.gnAR={names:()=>S&&S.pts.map(p=>nameOf(p.f,p.l)),state:()=>S&&{pts:S.pts,segs:S.segs,fix:S.fix,W:S.W,Hc:S.Hc,placed:S.placed.map(v=>({n:nameOf(v.p.f,v.p.l),v:valveKey(v.p.l)!=null,r:v.r})),off:S.off,trim:S.trim,fov:S.fov,decl:S.declOn?S.declV:0,xtra:S.xtra,beepN:S.beepN,nearP:S.nearP&&{d:S.nearP.d,ln:!!S.nearP.ln},tg:S.tg&&S.tg.length,strip:!!S.stripOK,radius:S.radius,rmode:S.rmode,nFeat:S.nFeat,target:S.tgt&&S.tgt.name},proj:(x,y,z)=>{const m=rot();if(!m)return null;const c=cam(m,x,y,z);return{c,s:scr(c,foc())}},calOn:v=>calOn(v),calApply:()=>calApply(),stop,core:{smartRadius:arSmartRadius,boxDist:arBoxDist,geoMin:arGeoMin}}})();
 </script>
 <style>#gnAR #arToast{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 285px);z-index:5;background:rgba(15,23,42,.92);color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7;text-align:center}#gnAR #arToast[hidden]{display:none}
 #gnAR #arCard{background:rgba(15,23,42,.92);color:#fff;border:1px solid rgba(255,255,255,.12)}#gnAR .arCh{text-align:center}#gnAR .arCh small{opacity:.7;font-size:12px}#gnAR .arCt{font-size:19px;font-weight:700;margin:2px 0}#gnAR .arCd{font-size:13px;opacity:.85}
