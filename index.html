@@ -6,7 +6,7 @@
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.10-r1';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.10-r2';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
 const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1035,7 +1035,6 @@ return new Promise(function(r){res=r})}})();
 <div class="row"><button class="btn g" id="mbImp" style="font-size:12px">ذخیره‌ی یک‌بارهٔ فایل در حافظه‌ی برنامه</button><button class="btn r" id="mbDel" style="font-size:12px">حذف نسخه‌ی ذخیره‌شده</button></div>
 <progress id="mbBar" value="0" max="1" style="width:100%;display:none"></progress><div id="mbTxt" style="font-size:12px;margin-bottom:6px"></div>
 <label style="display:block;font-size:13px;margin:4px 0">شفافیت نقشه <input type="range" id="mbOp" min="0.2" max="1" step="0.05" style="width:100%"></label>
-<label style="display:block;font-size:13px;margin:4px 0"><input type="checkbox" id="mbFlip"> معکوس‌سازی ردیف تایل‌ها (اگر نقشه خالی یا جابه‌جا نمایش داده شد)</label>
 <div style="font-size:11px;color:#666;margin-bottom:6px">روش ۱: هر بار برنامه را باز می‌کنید فایل را انتخاب کنید (بدون مصرف فضای اضافه). روش ۲: یک‌بار «ذخیره در حافظه‌ی برنامه» را بزنید؛ از آن پس فایل خودکار باز می‌شود (به‌اندازه‌ی حجم فایل فضای اضافه می‌گیرد).</div>
 <div style="font-weight:700;margin:8px 0 4px">لایه‌های داده</div><div id="layList"></div><div style="font-size:12px;color:#666">نقشه پایه و روشن/خاموش کردن لایه‌ها از دکمه لایه‌ها (گوشه بالا) هم در دسترس است.</div></div>
 
@@ -1790,10 +1789,10 @@ function mbRender(){
  if(!MBL.mb){i.textContent='هنوز نقشه‌ای بارگذاری نشده است.';$('mbImp').disabled=true}
  else{const m=MBL.mb;i.innerHTML='<b>'+esc(m.name||MBL.name||'MBTiles')+'</b><br>فرمت: '+esc(m.format||'؟')+' — زوم '+m.minzoom+' تا '+m.maxzoom+' — حجم '+mbMB(m.size)+'<br>منبع: '+(MBL.src==='opfs'?'نسخه‌ی ذخیره‌شده در برنامه':'فایل انتخاب‌شده از گوشی (هر بار باید دوباره انتخاب شود)');
   $('mbImp').disabled=MBL.src!=='direct'}
- $('mbOp').value=mbLS.get('mbt_op')||1;$('mbFlip').checked=mbLS.get('mbt_flip')==='1'}
+ $('mbOp').value=mbLS.get('mbt_op')||1}
 function mbMake(){
  if(MBL.layer){try{map.removeLayer(MBL.layer);ctl.removeLayer(MBL.layer)}catch(e){}}
- const flip=(MBL.mb.scheme==='xyz')!==(mbLS.get('mbt_flip')==='1');
+ const flip=MBL.mb.scheme==='xyz';
  MBL.layer=MBT.makeLayer(MBL.mb,{opacity:+mbLS.get('mbt_op')||1,flip});
  MBL.layer.setZIndex(3);MBL.autoOn=false;
  /* با اینترنت فعال، MBTiles انتخاب‌شده نیست (از کنترل لایه‌ها قابل روشن‌کردن است)؛ بدون اینترنت خودکار انتخاب می‌شود */
@@ -1846,7 +1845,6 @@ $('mbFile').onchange=async e=>{
  catch(err){toast('❌ '+err.message,9000)}};
 $('mbFit').onclick=()=>{if(!MBL.mb)return toast('ابتدا فایل MBTiles را انتخاب کنید');mbFit()};
 $('mbOp').oninput=e=>{mbLS.set('mbt_op',e.target.value);if(MBL.layer)MBL.layer.setOpacity(+e.target.value)};
-$('mbFlip').onchange=e=>{mbLS.set('mbt_flip',e.target.checked?'1':'0');if(MBL.mb){mbMake();mbRedraw()}};
 $('mbImp').onclick=async()=>{
  if(!MBL.blob||MBL.src!=='direct')return toast('ابتدا فایل را از گوشی انتخاب کنید');
  const f=MBL.blob,dir=await opfsDir();
