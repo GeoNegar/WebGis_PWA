@@ -6,7 +6,7 @@
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.10-r8';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.10-r9';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
 const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -9231,8 +9231,8 @@ const GNA=(()=>{
   catch(e){busy=false;setMsg('خطا در ساخت حساب: '+e.message);renderSetup()}}
  function showRecovery(code,next,mode){
   brandMode=mode||'setup2';stop();const f=GNA.fmtRecovery(code);
-  card.innerHTML=brandH()+`<p class="gnh"><b>کد بازیابی شما</b><br>این کد فقط یک بار نمایش داده می‌شود. در صورت فراموشی رمز، تنها راه بازگشت به داده‌ی رمزنگاری‌شده است. یک فایل بازیابی رمزدار هم روی گوشی ذخیره کنید و آن را به جای امن منتقل کنید.</p><div style="display:flex;gap:8px;align-items:center"><div class="gnc2" dir="ltr" id="gnRc" style="flex:1;margin:0">${E(f)}</div><button type="button" class="gnbtn g" id="gnCp" aria-label="کپی کد" title="کپی" style="width:56px;flex:none;font-size:22px;padding:0">📋</button></div>`+pwField('gnFp','رمز فایل بازیابی (جدا از رمز ورود، حداقل ۶ نویسه)','new-password')+pwField('gnFp2','تکرار رمز فایل','new-password')+`<div class="gnr"><button type="button" class="gnbtn g" id="gnFs">ذخیره‌ی فایل بازیابی روی گوشی</button></div><div class="gnm" id="gnFm" style="display:none"></div><label class="gnck"><input type="checkbox" id="gnOk"> کد را در جای امن نگه داشتم</label><button type="button" class="gnbtn" id="gnNx" disabled>ادامه</button>`;
-  wireEyes();let saved=false,failed=false;const upd=()=>{$('gnNx').disabled=!($('gnOk').checked&&(saved||failed))};
+  card.innerHTML=brandH()+`<p class="gnh"><b>کد بازیابی شما</b><br>این کد فقط یک بار نمایش داده می‌شود. در صورت فراموشی رمز، تنها راه بازگشت به داده‌ی رمزنگاری‌شده است. ذخیره‌ی فایل بازیابی رمزدار اختیاری است (پیشنهاد می‌شود)؛ کد را جای امن یادداشت کنید.</p><div style="display:flex;gap:8px;align-items:center"><div class="gnc2" dir="ltr" id="gnRc" style="flex:1;margin:0">${E(f)}</div><button type="button" class="gnbtn g" id="gnCp" aria-label="کپی کد" title="کپی" style="width:56px;flex:none;font-size:22px;padding:0">📋</button></div>`+pwField('gnFp','رمز فایل بازیابی (جدا از رمز ورود، حداقل ۶ نویسه)','new-password')+pwField('gnFp2','تکرار رمز فایل','new-password')+`<div class="gnr"><button type="button" class="gnbtn g" id="gnFs">ذخیره‌ی فایل بازیابی روی گوشی</button></div><div class="gnm" id="gnFm" style="display:none"></div><label class="gnck"><input type="checkbox" id="gnOk"> کد را در جای امن نگه داشتم</label><button type="button" class="gnbtn" id="gnNx" disabled>ادامه</button>`;
+  wireEyes();let saved=false,failed=false;const upd=()=>{$('gnNx').disabled=!$('gnOk').checked};
   const fm=(t,ok)=>{const e=$('gnFm');e.style.display='block';e.className='gnm'+(ok?' ok':'');e.textContent=t};
   $('gnOk').onchange=upd;
   $('gnFs').onclick=async()=>{const p=$('gnFp').value;if(p.length<6)return fm('رمز فایل باید حداقل ۶ نویسه باشد.');if(p!==$('gnFp2').value)return fm('تکرار رمز فایل یکسان نیست.');
