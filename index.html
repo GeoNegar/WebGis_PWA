@@ -6,7 +6,7 @@
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.10-r6';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.10-r8';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
 const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -2240,7 +2240,7 @@ const GNSEC=(()=>{
  /* ---- لایه‌ی ذخیره‌سازی ---- */
  const _put=DB.put.bind(DB),_all=DB.all.bind(DB);
  DB.put=async o=>{if(cfg&&cfg.enc){await ready();const e=await encJSON(key,o);return _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}return _put(o)};
- DB.all=async()=>{const r=await _all();if(!r.some(x=>x&&x._e))return r;await ready();const out=[];for(const x of r){if(x&&x._e){try{out.push(await decRec(x))}catch(e){log('js-error','decrypt-fail');throw new Error('رمزگشایی ناموفق — داده یا رمز خراب است')}}else out.push(x)}return out};
+ DB.all=async()=>{const r=await _all();if(!r.some(x=>x&&x._e))return r;await ready();try{return await Promise.all(r.map(x=>x&&x._e?decRec(x):x))}catch(e){log('js-error','decrypt-fail');throw new Error('رمزگشایی ناموفق — داده یا رمز خراب است')}};
  async function reEncryptAll(newKey,plainAfter){const recs=await DB.all();/* decrypted via current key */
   for(const o of recs){if(plainAfter)await _put(o);else{const e=await encJSON(newKey,o);await _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}}return recs.length}
  /* ---- رابط قفل ---- */
@@ -2387,7 +2387,7 @@ const GNSEC=(()=>{
   cfg=c;await encryptAllWith(key);cfg.enc=true;saveCfg();unlocked=true;lockedNow=false;lastAct=Date.now();log('lock-on');log('enc-on');flush();return RC}
  const linkState=()=>!(cfg&&cfg.h)?'none':cfg.lk?'lk':'legacy';
  async function linkInit(o){if(linkState()!=='none')throw new Error('قفل داده از قبل وجود دارد');return createLock(o.password,o.recovery,o.adminCode,true)}
- async function linkUnlock(pw){const d=await check(pw);if(!d)throw new Error('رمز با قفل داده سازگار نیست');if(cfg.wk)await setDek(await unwrapKey(d.k,cfg.wk));const o=document.getElementById('gnSecLock');if(o)o.remove();unlocked=true;lockedNow=false;lastAct=Date.now();log('unlock','ورود');flush()}
+ async function linkUnlock(pw,pre){const d=pre||await check(pw);if(!d)throw new Error('رمز با قفل داده سازگار نیست');if(cfg.wk)await setDek(await unwrapKey(d.k,cfg.wk));const o=document.getElementById('gnSecLock');if(o)o.remove();unlocked=true;lockedNow=false;lastAct=Date.now();log('unlock','ورود');setTimeout(flush,80)}
  function linkDrop(){if(!(cfg&&cfg.lk))return;key=null;dek=null;unlocked=false;lockedNow=false;const o=document.getElementById('gnSecLock');if(o)o.remove();log('lock','خروج')}
  async function linkRecover(o){if(linkState()!=='lk')return false;let raw;
   try{if(o.how==='admin'){if(!cfg.wa)throw new Error('نبود');raw=await unwrapKey((await kdf(String(o.code).trim(),unb64(cfg.as))).k,cfg.wa)}
@@ -2411,7 +2411,7 @@ const GNSEC=(()=>{
  /* دکمه در تنظیمات (حذف شد: منوی امنیت دیگر در تنظیمات نیست) */
  function addBtn(){const s=document.getElementById('sSet');if(!s||document.getElementById('gnSecBtn'))return;const h=s.querySelector('.shd')||s.querySelector('h3');if(!h)return;
   const d=document.createElement('div');d.id='gnSecBtn';d.style.cssText='margin:6px 0 10px';d.innerHTML='<button type="button" class="btn" style="width:100%;min-height:46px">🔒 امنیت داده‌ها (قفل، رمزنگاری، پشتیبان)</button>';h.insertAdjacentElement('afterend',d);d.firstChild.onclick=openUI}
-  return{log,logs,isLocked:()=>lockedNow,cfg:()=>cfg,lockNow,_ready:ready,linkState,linkInit,linkUnlock,linkDrop,linkRecover,linkChangePw,linkNewRecovery,hasKey:()=>!!key,recFileSave,recFileRead,recFileBlob,_createLock:createLock};
+  return{log,logs,isLocked:()=>lockedNow,cfg:()=>cfg,lockNow,_ready:ready,linkState,linkInit,linkUnlock,linkCheck:check,linkDrop,linkRecover,linkChangePw,linkNewRecovery,hasKey:()=>!!key,recFileSave,recFileRead,recFileBlob,_createLock:createLock};
 })();
 
 function saveL(L_){FLT.delete(L_.id);if(L_.virt)return;DB.put({id:L_.id,name:L_.name,geo:L_.geo,color:L_.color,icon:L_.icon,on:L_.on,user:L_.user,noLab:!!L_.noLab,res:!!L_.res,sym:L_.sym||null,lab:L_.lab||null,fill:L_.fill!==false,dash:!!L_.dash,schema:L_.schema||null,newCols:L_.newCols||[],group:L_.group||null})}
@@ -9284,11 +9284,11 @@ const GNA=(()=>{
     if(x.locked)await log('lock','قفل '+fa(x.ms/60000)+' دقیقه‌ای',u.slice(0,40));busy=false;captcha=null;setMsg('نام کاربری یا رمز عبور درست نیست.');return renderLogin()}
    if(sus.length&&!g.needCaptcha){g.needCaptcha=true;ls.set(K.guard,g);captcha=GNA.mkCaptcha();
     await log('suspicious','رفتار مشکوک: '+sus.join('، ')+'؛ کپچا الزامی شد',u.slice(0,40));busy=false;setMsg('برای ادامه، تأیید انسانی لازم است.');return renderLogin()}
-   const okU=u===A.u,okP=await GNA.chk(p,okU?A.p:{s:A.p.s,h:A.p.h,i:A.p.i});     /* the hash is always computed, even for a wrong username */
+   const okU=u===A.u;let pre=null,okP;if(GNSEC.linkState()==='lk'){pre=await GNSEC.linkCheck(p);okP=!!pre}else okP=await GNA.chk(p,okU?A.p:{s:A.p.s,h:A.p.h,i:A.p.i});   /* linked: one KDF only (the data-lock verifier is the password check) */     /* the hash is always computed, even for a wrong username */
    if(okU&&okP){
     ls.set(K.guard,GNA.onSuccess(g,now));busy=false;captcha=null;setMsg('');
     const st=GNSEC.linkState();
-    if(st==='lk'){try{await GNSEC.linkUnlock(p)}catch(e){setMsg('بازکردن داده ناموفق بود: '+e.message+' — از «فراموشی» برای بازیابی استفاده کنید.');return renderLogin()}}
+    if(st==='lk'){try{await GNSEC.linkUnlock(p,pre)}catch(e){setMsg('بازکردن داده ناموفق بود: '+e.message+' — از «فراموشی» برای بازیابی استفاده کنید.');return renderLogin()}}
     if(st==='none')return renderMigrate(A,p);
     return startSession(A.u,'login',g.needCaptcha?' (با کپچا)':'')}
    const x=GNA.onFail(g,now);ls.set(K.guard,x.g);
@@ -10157,7 +10157,7 @@ const nav=updNav;updNav=function(){const x=nav.apply(this,arguments);if(!myPos||
   if(!bad&&r!=null){if(sp>=1.2){gUp++;gDn=0}else{gDn++;gUp=0}if(!gMov&&gUp>=2)gMov=true;else if(gMov&&gDn>=3)gMov=false}
   kmh=gMov&&sp>=1.0?sp*3.6:0}
  draw();
- if(follow){if(zoomIn){zoomIn=false;map.setView(myPos,Math.max(map.getZoom(),18),{animate:false})}
+ if(follow&&!window.__gnNavFree){if(zoomIn){zoomIn=false;map.setView(myPos,Math.max(map.getZoom(),18),{animate:false})}
   else if(!busy()&&map.latLngToContainerPoint(myPos).distanceTo(map.getSize().divideBy(2))>4)map.panTo(myPos,{animate:true,duration:.7})}
  return x};
 setInterval(()=>{if(watchId===null||Date.now()-at>5000){if(kmh||watchId===null){kmh=0;spv=0;gMov=false;gUp=gDn=0;draw()}}},1000)})();
@@ -11005,7 +11005,12 @@ const oCalc=rtCalc;rtCalc=function(){document.getElementById('gmVia').textConten
 $('rtGo').onclick=()=>rtCalc();
 document.getElementById('gmRev').onclick=()=>{if(rt.res){rtShow(rt.res,[])}};
 /* بزن بریم */
-let nt=0;const navStop=()=>{clearInterval(nt);nt=0;nav.classList.remove('on')};
+let nt=0,navZ=0;
+const navBk=s=>{let b=document.getElementById('gmBk');if(!b){b=document.createElement('button');b.id='gmBk';b.type='button';b.textContent='↩ برگرد به مسیر';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);z-index:1195;display:none;border:0;border-radius:26px;padding:14px 24px;font:inherit;font-size:16px;font-weight:700;background:#1a6fd6;color:#fff;box-shadow:0 4px 18px #0006;direction:rtl';document.body.appendChild(b);
+ b.onclick=()=>{window.__gnNavFree=false;b.style.display='none';if(MP())map.setView([MP()[0],MP()[1]],Math.max(map.getZoom(),17),{animate:true});else toast('موقعیت GPS در دسترس نیست')}}
+ b.style.display=s?'block':'none'};
+const navStop=()=>{clearInterval(nt);nt=0;navZ=0;window.__gnNavFree=false;navBk(0);nav.classList.remove('on')};
+(()=>{const c=map.getContainer(),fr=()=>{if(nt){window.__gnNavFree=true;navBk(1)}};['pointerdown','touchstart','wheel','mousedown'].forEach(e=>c.addEventListener(e,fr,{passive:true,capture:true}))})();
 function navTick(){const r=rt.res;if(!r||!MP())return;
  const line=turf.lineString(r.coords),pt=turf.point([myPos[1],myPos[0]]);
  const np=turf.nearestPointOnLine(line,pt,{units:'meters'}),off=np.properties.dist;
@@ -11013,8 +11018,9 @@ function navTick(){const r=rt.res;if(!r||!MP())return;
  document.getElementById('gmNT').textContent='مانده: '+dist(rest)+(el?' — حدود '+dur(el):'');
  document.getElementById('gmNS').textContent=off>60?'از مسیر دور شده‌اید ('+dist(off)+')؛ برای مسیر تازه، مبدأ را «موقعیت من» بگذارید':'در مسیر هستید';
  if(rest<30){navStop();toast('به مقصد رسیدید',6000);return}
- map.setView([MP()[0],MP()[1]],Math.max(map.getZoom(),17),{animate:true})}
-document.getElementById('gmGo').onclick=()=>{if(!rt.res)return;if(!MP())return toast('ابتدا «موقعیت من» را روشن کنید تا مسیر دنبال شود',5000);
+ if(window.__gnNavFree){navBk(1);return}
+ navBk(0);map.setView([MP()[0],MP()[1]],navZ?map.getZoom():Math.max(map.getZoom(),17),{animate:true});navZ=1}
+document.getElementById('gmGo').onclick=()=>{if(!rt.res)return;window.__gnNavFree=false;if(!MP())return toast('ابتدا «موقعیت من» را روشن کنید تا مسیر دنبال شود',5000);
  try{rtAnimStop()}catch(e){}sh.classList.remove('show','peek');nav.classList.add('on');navTick();clearInterval(nt);nt=setInterval(navTick,1500)};
 document.getElementById('gmNX').onclick=navStop;
 /* نمایش/پنهان کادر بالا همراه برگه */
