@@ -6,7 +6,7 @@
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.10-r2';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.10-r4';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
 const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1616,7 +1616,7 @@ button:disabled{opacity:.55}
 <script src="mbtiles.js"></script>
 <script>
 /* پروفایل امن: false = هیچ درخواستی به منابع عمومی اینترنت ارسال نمی‌شود (نقشه فقط MBTiles یا سرور کاشی داخلی) */
-const GN_ONLINE=(()=>{try{return localStorage.getItem('gn_net')!=='off'}catch(e){return true}})();
+const GN_ONLINE=(()=>{try{if(localStorage.getItem('gn_net')!=='off')return true;if(navigator.onLine!==false&&sessionStorage.getItem('gn_net_keep')!=='1'){localStorage.setItem('gn_net','on');return true}return false}catch(e){return true}})();
 const GN_PUBHOST=/(^|\.)(openstreetmap\.org|openstreetmap\.de|arcgisonline\.com|opentopomap\.org|google\.com|googleapis\.com|gstatic\.com|cartocdn\.com|neshan\.org|project-osrm\.org)(:|\/|$)/i;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2269,27 +2269,28 @@ const GNSEC=(()=>{
   if(fp||pt)setTimeout(()=>viaBio(fp?'fp':'pat'),350);
   go.onclick=run;pw.onkeydown=ev=>{if(ev.key==='Enter')run()};setTimeout(()=>pw.focus(),50);
   const fg=o.querySelector('#gnSecForgot');
-  if(fg)fg.onclick=()=>{card.innerHTML='<h2>بازیابی قفل</h2><p>'+(hasAdmin()?'کد بازیابی (۲۰ نویسه) یا کد مدیر را وارد کنید، سپس رمز جدید بسازید.':'کد بازیابی (۲۰ نویسه) را وارد کنید، سپس رمز جدید بسازید.')+'</p><input type="text" id="gnRcIn" dir="ltr" autocomplete="off" autocapitalize="characters" placeholder="کد بازیابی'+(hasAdmin()?' یا کد مدیر':'')+'"><input type="password" id="gnRcP1" autocomplete="new-password" placeholder="رمز جدید (حداقل '+fa(MINPW)+' نویسه)"><input type="password" id="gnRcP2" autocomplete="new-password" placeholder="تکرار رمز جدید"><div class="e" id="gnRcE"></div><button type="button" id="gnRcGo">بازیابی</button><a id="gnRcBack">بازگشت</a>';
+  if(fg)fg.onclick=()=>{if(cfg.lk&&window.GN_SEC&&GN_SEC.logout){GN_SEC.logout();return}card.innerHTML='<h2>بازیابی قفل</h2><p>'+(hasAdmin()?'کد بازیابی (۲۰ نویسه) یا کد مدیر را وارد کنید، سپس رمز جدید بسازید.':'کد بازیابی (۲۰ نویسه) را وارد کنید، سپس رمز جدید بسازید.')+'</p><input type="text" id="gnRcIn" dir="ltr" autocomplete="off" autocapitalize="characters" placeholder="کد بازیابی'+(hasAdmin()?' یا کد مدیر':'')+'"><div style="font-size:13px;margin:6px 0">یا فایل بازیابی (.gnrec):</div><input type="file" id="gnRcF" accept=".gnrec,application/octet-stream"><input type="password" id="gnRcFp" placeholder="رمز فایل بازیابی" autocomplete="off"><input type="password" id="gnRcP1" autocomplete="new-password" placeholder="رمز جدید (حداقل '+fa(MINPW)+' نویسه)"><input type="password" id="gnRcP2" autocomplete="new-password" placeholder="تکرار رمز جدید"><div class="e" id="gnRcE"></div><button type="button" id="gnRcGo">بازیابی</button><a id="gnRcBack">بازگشت</a>';
    const re=card.querySelector('#gnRcE'),rb=card.querySelector('#gnRcGo');card.querySelector('#gnRcBack').onclick=()=>{o.remove();showLock()};
    const tk=()=>{const w=waitSec('gn_sec_rf');if(w>0){rb.disabled=true;re.textContent='تلاش‌های ناموفق زیاد بود؛ '+fa(w)+' ثانیه صبر کنید';setTimeout(tk,1000)}else{rb.disabled=false}};tk();
-   rb.onclick=async()=>{const code=card.querySelector('#gnRcIn').value,p1=card.querySelector('#gnRcP1').value,p2=card.querySelector('#gnRcP2').value;
-    if(!code.trim())return re.textContent='کد را وارد کنید';if(p1.length<MINPW)return re.textContent='رمز جدید باید حداقل '+fa(MINPW)+' نویسه باشد';if(p1!==p2)return re.textContent='تکرار رمز یکسان نیست';
+   rb.onclick=async()=>{let code=card.querySelector('#gnRcIn').value;const rf=card.querySelector('#gnRcF'),hasF=!!(rf&&rf.files[0]),p1=card.querySelector('#gnRcP1').value,p2=card.querySelector('#gnRcP2').value;
+    if(!code.trim()&&!hasF)return re.textContent='کد را وارد کنید یا فایل بازیابی را انتخاب کنید';if(p1.length<MINPW)return re.textContent='رمز جدید باید حداقل '+fa(MINPW)+' نویسه باشد';if(p1!==p2)return re.textContent='تکرار رمز یکسان نیست';
     rb.disabled=true;re.textContent='در حال بررسی…';
-    try{const r=await openByCode(code);
+    try{if(hasF){try{code=await recFileRead(rf.files[0],card.querySelector('#gnRcFp').value)}catch(x){const f=bump('gn_sec_rf');log('recover-fail','#'+f.n);re.textContent=x.message;rb.disabled=false;tk();return}}
+     const r=await openByCode(code);
      if(!r){const f=bump('gn_sec_rf');log('recover-fail','#'+f.n);re.textContent='کد نادرست است';rb.disabled=false;tk();return}
      if(r.raw)await setDek(r.raw);
      const s2=rnd(16),d1=await kdf(p1,s2);cfg.s=b64(s2);cfg.h=b64(d1.h);if(cfg.enc)cfg.wk=await wrapKey(d1.k,dek);
      const RC=await addRecovery(cfg);saveCfg();LS.d('gn_sec_rf');log(r.how==='rc'?'recover-rc':'recover-admin');
      finishUnlock(o,'بازیابی');showRC(RC,'قفل با موفقیت بازیابی شد')}
     catch(x){re.textContent=x.message||'خطا';rb.disabled=false}}}}
- function lockNow(why){if(!(cfg&&cfg.h)||lockedNow)return;log('lock',why||'');showLock()}
+ function lockNow(why){if(!(cfg&&cfg.h)||lockedNow)return;if(cfg.lk&&!key)return;log('lock',why||'');showLock()}
  /* قفل خودکار */
  const autoMin=()=>cfg&&cfg.h?(typeof cfg.auto==='number'?cfg.auto:5):-1;
  ['pointerdown','keydown','touchstart','wheel'].forEach(t=>addEventListener(t,()=>{lastAct=Date.now()},{passive:true,capture:true}));
  document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();if(autoMin()===0)lockNow('background')}else if(hiddenAt){const a=autoMin();if(a>0&&Date.now()-hiddenAt>=a*60000)lockNow('background-timeout');hiddenAt=0}});
  try{const g=navigator.geolocation;if(g&&g.watchPosition){const w=g.watchPosition.bind(g),c=g.clearWatch.bind(g);g.watchPosition=function(){geoW++;return w.apply(null,arguments)};g.clearWatch=function(i){geoW=Math.max(0,geoW-1);return c(i)}}}catch(e){}
  setInterval(()=>{const a=autoMin();if(a>0&&!lockedNow&&!document.hidden&&geoW===0&&Date.now()-lastAct>=a*60000)lockNow('idle')},5000);
- if(cfg&&cfg.h){if(document.body)showLock();else document.addEventListener('DOMContentLoaded',showLock)}
+ if(cfg&&cfg.h&&!cfg.lk){if(document.body)showLock();else document.addEventListener('DOMContentLoaded',showLock)}
  /* ---- پشتیبان رمزنگاری‌شده ---- */
  const MAGIC=te.encode('GNBAK1\0\0');
  async function encBlob(blob,pw){const salt=rnd(16),iv=rnd(12),k=await aesKey(pw,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,await blob.arrayBuffer()));return new Blob([MAGIC,salt,iv,ct],{type:'application/octet-stream'})}
@@ -2301,11 +2302,11 @@ const GNSEC=(()=>{
  const q=(r,s)=>r.querySelector(s);
  function modal(html,sticky){const m=document.createElement('div');m.className='gnsm';m.innerHTML='<div class="c">'+html+'</div>';if(!sticky)m.addEventListener('click',e=>{if(e.target===m)m.remove()});document.documentElement.appendChild(m);return m}
  const msg=(m,t,ok)=>{const e=q(m,'.msg');if(e){e.textContent=t;e.style.color=ok?'#1b6b34':'#a5281b'}};
- function showRC(RC,title){const old=document.querySelector('.gnsm');if(old&&!old.querySelector('.rc'))old.remove();
-  const m=modal('<h3>🔑 '+(title||'کد بازیابی شما')+'</h3><div class="w">این کد <b>فقط یک بار</b> نمایش داده می‌شود. اگر رمز را فراموش کنید، تنها با همین کد'+(hasAdmin()?' (یا کد مدیر)':'')+' می‌توانید قفل'+(cfg&&cfg.enc?' و داده‌ی رمزنگاری‌شده':'')+' را باز کنید. آن را جایی امن بنویسید یا ذخیره کنید.</div><div class="rc" id="gs_rc">'+fmtRC(RC)+'</div><button type="button" id="gs_rcCp" class="g">کپی کد</button><button type="button" id="gs_rcSv" class="g">ذخیره در فایل متنی</button><label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="gs_rcOk" style="width:22px;height:22px;margin:0"> <span>کد را در جای امن نگه داشتم</span></label><button type="button" id="gs_rcCl" disabled>بستن</button>',true);
-  const ok=q(m,'#gs_rcOk'),cl=q(m,'#gs_rcCl');ok.onchange=()=>{cl.disabled=!ok.checked};cl.onclick=()=>m.remove();
-  q(m,'#gs_rcCp').onclick=async()=>{try{await navigator.clipboard.writeText(fmtRC(RC));msg(m,'کپی شد',1)}catch(e){msg(m,'کپی ممکن نشد؛ کد را دستی بنویسید')}};
-  q(m,'#gs_rcSv').onclick=()=>_sb('geonegar-recovery-code.txt',new Blob(['ژئونگار — کد بازیابی قفل\n'+fmtRC(RC)+'\nاین فایل را در جای امن نگه دارید و از گوشی حذف کنید.\n'],{type:'text/plain'}),['text/plain'],false);
+ function showRC(RC,title,need){const old=document.querySelector('.gnsm');if(old&&!old.querySelector('.rc'))old.remove();
+  const m=modal('<h3>🔑 '+(title||'کد بازیابی شما')+'</h3><div class="w">این کد <b>فقط یک بار</b> نمایش داده می‌شود. اگر رمز را فراموش کنید، تنها با همین کد'+(hasAdmin()?' (یا کد مدیر)':'')+' یا فایل بازیابی می‌توانید داده‌ی رمزنگاری‌شده را باز کنید.</div><div style="display:flex;gap:8px;align-items:center"><div class="rc" id="gs_rc" style="flex:1;margin:0">'+fmtRC(RC)+'</div><button type="button" id="gs_rcCp" class="g" aria-label="کپی کد" title="کپی" style="width:52px;flex:none;font-size:22px;padding:0">📋</button></div><div class="s"><b>فایل بازیابی (رمزدار)</b><div style="font-size:13px;color:#556">فایل را با یک رمز جداگانه روی گوشی ذخیره کنید، سپس آن را به جای امن (رایانه یا فضای شخصی) منتقل و از گوشی حذف کنید.</div><input type="password" id="gs_rfP" placeholder="رمز فایل (حداقل '+fa(MINPW)+' نویسه)" autocomplete="new-password"><input type="password" id="gs_rfP2" placeholder="تکرار رمز فایل" autocomplete="new-password"><button type="button" id="gs_rfSv" class="g">ذخیره‌ی فایل بازیابی</button></div><label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="gs_rcOk" style="width:22px;height:22px;margin:0"> <span>کد را در جای امن نگه داشتم</span></label><div class="msg" style="min-height:20px;font-weight:700"></div><button type="button" id="gs_rcCl" disabled>بستن</button>',true);
+  let saved=!need,failed=false;const ok=q(m,'#gs_rcOk'),cl=q(m,'#gs_rcCl');const upd=()=>{cl.disabled=!(ok.checked&&(saved||failed))};ok.onchange=upd;cl.onclick=()=>m.remove();
+  q(m,'#gs_rcCp').onclick=async()=>{try{await navigator.clipboard.writeText(fmtRC(RC));q(m,'#gs_rcCp').textContent='✅';msg(m,'کپی شد',1)}catch(e){msg(m,'کپی ممکن نشد؛ کد را دستی بنویسید')}};
+  q(m,'#gs_rfSv').onclick=async()=>{const p=q(m,'#gs_rfP').value;if(p.length<MINPW)return msg(m,'رمز فایل باید حداقل '+fa(MINPW)+' نویسه باشد');if(p!==q(m,'#gs_rfP2').value)return msg(m,'تکرار رمز فایل یکسان نیست');try{await recFileSave(RC,p);saved=true;msg(m,'فایل بازیابی ذخیره شد',1);upd()}catch(e){failed=true;msg(m,'ذخیره‌ی فایل انجام نشد؛ کد را دستی بنویسید');upd()}};
   return m}
  function openUI(){const old=document.querySelector('.gnsm');if(old&&!old.querySelector('.rc'))old.remove();else if(old)return;
   const on=!!(cfg&&cfg.h),en=!!(cfg&&cfg.enc),adm=hasAdmin();
@@ -2366,11 +2367,48 @@ const GNSEC=(()=>{
   $m('#gs_sLx').onclick=()=>{const t=logs().map(x=>x.t+'\t'+x.e+'\t'+x.d).join('\n');_sb('geonegar-security-log-'+Date.now()+'.txt',new Blob([t],{type:'text/plain'}),['text/plain'],false)};
   $m('#gs_sLc').onclick=async()=>{if(!await dlg('گزارش رویدادها پاک شود؟'))return;LS.d(LOGK);log('log-clear');renderLog()};
   return m}
- /* دکمه در تنظیمات */
+
+ /* ---- فایل بازیابی رمزدار (.gnrec) ---- */
+ const RMAGIC=te.encode('GNREC1\0\0');
+ async function recFileBlob(code,pw){const salt=rnd(16),iv=rnd(12),k=await aesKey(pw,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(JSON.stringify({c:String(code),t:Date.now()}))));return new Blob([RMAGIC,salt,iv,ct],{type:'application/octet-stream'})}
+ async function recFileRead(file,pw){const u=new Uint8Array(await file.arrayBuffer());if(u.length<40||td.decode(u.subarray(0,6))!=='GNREC1')throw new Error('این فایل، فایل بازیابی ژئونگار نیست');if(!pw)throw new Error('رمز فایل بازیابی را وارد کنید');const k=await aesKey(pw,u.subarray(8,24));try{return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(24,36)},k,u.subarray(36)))).c}catch(e){throw new Error('رمز فایل بازیابی اشتباه است یا فایل خراب است')}}
+ async function recFileSave(code,pw){if(!pw||pw.length<MINPW)throw new Error('رمز فایل باید حداقل '+MINPW+' نویسه باشد');await _sb('geonegar-recovery.gnrec',await recFileBlob(code,pw),['application/octet-stream'],false);log('rc-file')}
+ /* ---- ساخت قفل + رمزنگاری پیش‌فرض (یک رمز) ---- */
+ async function bioAvail(){const p=bio();if(!p)return{b:false,p:false};try{const r=await p.checkBiometry()||{};return{b:!!r.isAvailable,p:!!(r.isAvailable||r.deviceIsSecure)}}catch(e){return{b:false,p:false}}}
+ async function createLock(pw,rcRaw,adm,linked){
+  const s=rnd(16),d=await kdf(pw,s);await setDek(rnd(32));
+  const c={s:b64(s),h:b64(d.h),i:ITER,auto:5,enc:false,wk:await wrapKey(d.k,dek)};if(linked)c.lk=1;
+  const av=await bioAvail();c.bio=av.b;c.pat=av.p;
+  const RC=rcRaw||mkRC(),rs=rnd(16),rd=await kdf(RC,rs);c.rs=b64(rs);c.rh=b64(rd.h);c.wr=await wrapKey(rd.k,dek);
+  if(adm)await addAdminWrap(c,adm);
+  cfg=c;await encryptAllWith(key);cfg.enc=true;saveCfg();unlocked=true;lockedNow=false;lastAct=Date.now();log('lock-on');log('enc-on');flush();return RC}
+ const linkState=()=>!(cfg&&cfg.h)?'none':cfg.lk?'lk':'legacy';
+ async function linkInit(o){if(linkState()!=='none')throw new Error('قفل داده از قبل وجود دارد');return createLock(o.password,o.recovery,o.adminCode,true)}
+ async function linkUnlock(pw){const d=await check(pw);if(!d)throw new Error('رمز با قفل داده سازگار نیست');if(cfg.wk)await setDek(await unwrapKey(d.k,cfg.wk));const o=document.getElementById('gnSecLock');if(o)o.remove();unlocked=true;lockedNow=false;lastAct=Date.now();log('unlock','ورود');flush()}
+ function linkDrop(){if(!(cfg&&cfg.lk))return;key=null;dek=null;unlocked=false;lockedNow=false;const o=document.getElementById('gnSecLock');if(o)o.remove();log('lock','خروج')}
+ async function linkRecover(o){if(linkState()!=='lk')return false;let raw;
+  try{if(o.how==='admin'){if(!cfg.wa)throw new Error('نبود');raw=await unwrapKey((await kdf(String(o.code).trim(),unb64(cfg.as))).k,cfg.wa)}
+   else{const rd=await kdf(normRC(o.code),unb64(cfg.rs));if(!same(rd.h,unb64(cfg.rh)))throw new Error('نبود');raw=await unwrapKey(rd.k,cfg.wr)}}
+  catch(e){throw new Error(o.how==='admin'&&!cfg.wa?'کد مدیر هنگام ساخت حساب برای داده ثبت نشده است':'کد بازیابی یا کد مدیر با قفل داده سازگار نیست')}
+  const s=rnd(16),d=await kdf(o.newPassword,s),rs=rnd(16),rd2=await kdf(normRC(o.newRecovery),rs);
+  await setDek(raw);cfg.s=b64(s);cfg.h=b64(d.h);cfg.wk=await wrapKey(d.k,dek);cfg.rs=b64(rs);cfg.rh=b64(rd2.h);cfg.wr=await wrapKey(rd2.k,dek);saveCfg();log(o.how==='admin'?'recover-admin':'recover-rc');return true}
+ async function linkChangePw(oldPw,newPw){if(linkState()!=='lk')return false;const d0=await check(oldPw);if(!d0)throw new Error('رمز فعلی با قفل داده سازگار نیست');if(!dek)await setDek(await unwrapKey(d0.k,cfg.wk));
+  const s=rnd(16),d1=await kdf(newPw,s);cfg.s=b64(s);cfg.h=b64(d1.h);cfg.wk=await wrapKey(d1.k,dek);saveCfg();log('pw-change');return true}
+ async function linkNewRecovery(pw,newRec){if(linkState()!=='lk')return false;const d0=await check(pw);if(!d0)throw new Error('رمز فعلی با قفل داده سازگار نیست');if(!dek)await setDek(await unwrapKey(d0.k,cfg.wk));
+  const rs=rnd(16),rd=await kdf(normRC(newRec),rs);cfg.rs=b64(rs);cfg.rh=b64(rd.h);cfg.wr=await wrapKey(rd.k,dek);saveCfg();log('rc-new');return true}
+ /* ---- نسخه‌ی سبک: پنجره‌ی اولیه‌ی رمزنگاری (یک‌بار) ---- */
+ function liteFirstRun(){if(!window.GN_LITE||cfg||LS.g('gn_sec_asked'))return;try{if(sessionStorage.getItem('gn_sec_later'))return}catch(e){}
+  const t=setInterval(()=>{if(!document.body||document.getElementById('gnNetAck')||document.querySelector('.gnsm'))return;clearInterval(t);ask()},600);
+  function ask(){if(cfg)return;const m=modal('<h3>🔒 محافظت از داده‌های شما</h3><div class="w">لایه‌هایی که روی این گوشی ذخیره می‌کنید می‌توانند با یک رمز، رمزنگاری (AES-256) شوند. رمز فقط روی همین گوشی است و برنامه آن را جایی نمی‌فرستد.</div><input type="password" id="gs_fP1" placeholder="رمز (حداقل '+fa(MINPW)+' نویسه)" autocomplete="new-password"><input type="password" id="gs_fP2" placeholder="تکرار رمز" autocomplete="new-password"><div class="msg" style="min-height:22px;font-weight:700"></div><button type="button" id="gs_fOn">فعال‌سازی رمزنگاری</button><button type="button" id="gs_fLater" class="g">بعداً</button><button type="button" id="gs_fNo" class="g">نمی‌خواهم</button>',true);
+   q(m,'#gs_fLater').onclick=()=>{try{sessionStorage.setItem('gn_sec_later','1')}catch(e){}m.remove()};
+   q(m,'#gs_fNo').onclick=()=>{LS.s('gn_sec_asked','1');m.remove()};
+   q(m,'#gs_fOn').onclick=async()=>{const a=q(m,'#gs_fP1').value;if(a.length<MINPW)return msg(m,'رمز باید حداقل '+fa(MINPW)+' نویسه باشد');if(a!==q(m,'#gs_fP2').value)return msg(m,'تکرار رمز یکسان نیست');
+    const b=q(m,'#gs_fOn');b.disabled=true;msg(m,'در حال فعال‌سازی…',1);try{const RC=await createLock(a,null,null,false);LS.s('gn_sec_asked','1');m.remove();showRC(RC,'رمزنگاری فعال شد — کد بازیابی شما',true)}catch(e){msg(m,e.message||'خطا');b.disabled=false}}}}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',liteFirstRun);else liteFirstRun();
+ /* دکمه در تنظیمات (حذف شد: منوی امنیت دیگر در تنظیمات نیست) */
  function addBtn(){const s=document.getElementById('sSet');if(!s||document.getElementById('gnSecBtn'))return;const h=s.querySelector('.shd')||s.querySelector('h3');if(!h)return;
   const d=document.createElement('div');d.id='gnSecBtn';d.style.cssText='margin:6px 0 10px';d.innerHTML='<button type="button" class="btn" style="width:100%;min-height:46px">🔒 امنیت داده‌ها (قفل، رمزنگاری، پشتیبان)</button>';h.insertAdjacentElement('afterend',d);d.firstChild.onclick=openUI}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addBtn);else addBtn();
- return{log,logs,isLocked:()=>lockedNow,cfg:()=>cfg,openUI,lockNow,_ready:ready};
+  return{log,logs,isLocked:()=>lockedNow,cfg:()=>cfg,lockNow,_ready:ready,linkState,linkInit,linkUnlock,linkDrop,linkRecover,linkChangePw,linkNewRecovery,hasKey:()=>!!key,recFileSave,recFileRead,recFileBlob};
 })();
 
 function saveL(L_){FLT.delete(L_.id);if(L_.virt)return;DB.put({id:L_.id,name:L_.name,geo:L_.geo,color:L_.color,icon:L_.icon,on:L_.on,user:L_.user,noLab:!!L_.noLab,res:!!L_.res,sym:L_.sym||null,lab:L_.lab||null,fill:L_.fill!==false,dash:!!L_.dash,schema:L_.schema||null,newCols:L_.newCols||[],group:L_.group||null})}
@@ -9137,7 +9175,7 @@ const GNA=(()=>{
  const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
  const ss={get(){try{return JSON.parse(sessionStorage.getItem(K.sess)||'null')}catch(e){return null}},set(v){try{v?sessionStorage.setItem(K.sess,JSON.stringify(v)):sessionStorage.removeItem(K.sess)}catch(e){}}};
  const {fa}=GNA;
- const LB={setup:'ساخت حساب',login_ok:'ورود موفق',login_fail:'ورود ناموفق',suspicious:'رفتار مشکوک',captcha_fail:'کپچای نادرست',lock:'قفل موقت ورود',logout:'خروج',timeout:'خروج بی‌فعالیتی',pw_change:'تغییر رمز',pw_change_fail:'تغییر رمز ناموفق',recover_user:'بازیابی با کد بازیابی',recover_master:'بازیابی با کد مدیر',recover_fail:'بازیابی ناموفق',recover_name:'بازیابی / تغییر نام کاربری',recovery_regen:'کد بازیابی جدید',cfg:'تغییر تنظیم امنیتی'};
+ const LB={log_clear:'پاک‌سازی گزارش',setup:'ساخت حساب',login_ok:'ورود موفق',login_fail:'ورود ناموفق',suspicious:'رفتار مشکوک',captcha_fail:'کپچای نادرست',lock:'قفل موقت ورود',logout:'خروج',timeout:'خروج بی‌فعالیتی',pw_change:'تغییر رمز',pw_change_fail:'تغییر رمز ناموفق',recover_user:'بازیابی با کد بازیابی',recover_master:'بازیابی با کد مدیر',recover_fail:'بازیابی ناموفق',recover_name:'بازیابی / تغییر نام کاربری',recovery_regen:'کد بازیابی جدید',cfg:'تغییر تنظیم امنیتی'};
  const BAD=new Set(['login_fail','suspicious','captcha_fail','lock','pw_change_fail','recover_fail','recover_master']);
  let Q=Promise.resolve();
  /* ---------- audit ---------- */
@@ -9161,28 +9199,42 @@ const GNA=(()=>{
  function wireEyes(){card.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye);i.type=i.type==='password'?'text':'password'})}
  const IC_LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.4"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="16" r="1.3" fill="currentColor"/></svg>';
   let brandMode='login';
-  const BRM={login:['🔐 ورود به سامانه','نام کاربری، رمز عبور و تأیید انسانی را وارد کنید'],setup:['🆕 ثبت‌نام','ساخت حساب مدیر — مرحله‌ی ۱ از ۲'],setup2:['🆕 ثبت‌نام','کد بازیابی — مرحله‌ی ۲ از ۲'],recover:['🔑 بازیابی رمز عبور','با کد بازیابی یا کد مدیر'],recover2:['🔑 بازیابی رمز عبور','کد بازیابی جدید شما']};
+  const BRM={login:['🔐 ورود به سامانه','نام کاربری، رمز عبور و تأیید انسانی را وارد کنید'],setup:['🆕 ثبت‌نام','ساخت حساب مدیر — مرحله‌ی ۱ از ۲'],setup2:['🆕 ثبت‌نام','کد بازیابی — مرحله‌ی ۲ از ۲'],recover:['🔑 بازیابی رمز عبور','با کد بازیابی یا کد مدیر'],recover2:['🔑 بازیابی رمز عبور','کد بازیابی جدید شما'],migrate:['🔒 رمزنگاری داده','فعال‌سازی یک‌باره']};
   const brandH=()=>{const b=BRM[brandMode]||BRM.login;return '<div class="gnb"><div class="gnbadge">'+IC_LOCK+'</div><div class="gnn">ژئونگار</div><div class="gnmode gnmode-'+brandMode+'">'+b[0]+'</div><div class="gns">'+b[1]+'</div></div>'};
+ /* --- کد مدیر: تأیید با محدودیت تلاش --- */
+ let admMsg='';
+ async function adminOk(code){const l=ls.get(K.lim+'adm',GNA.newLim()),r=GNA.limRemain(l,Date.now());
+  if(r>0){admMsg='تلاش‌های ناموفق زیاد بود؛ '+fa(Math.ceil(r/60000))+' دقیقه‌ی دیگر دوباره تلاش کنید.';return false}
+  let ok=false;try{ok=await GNA.chk(code,GNA.MASTER)}catch(e){}
+  if(!ok){ls.set(K.lim+'adm',GNA.limFail(l,Date.now()));admMsg='کد مدیر درست نیست.';return false}
+  ls.set(K.lim+'adm',GNA.newLim());return true}
  /* --- setup --- */
  function renderSetup(){
   brandMode='setup';stop();mark();
-  card.innerHTML=brandH()+`<p class="gnh">برای اولین استفاده یک حساب مدیر بسازید. رمز عبور فقط به‌صورت هش روی همین دستگاه ذخیره می‌شود.</p>`+fld('gnU','نام کاربری (حداقل ۳ کاراکتر)','text','autocomplete="username" value="'+E(lastU)+'"')+pwField('gnP','رمز عبور (حداقل ۷؛ حرف بزرگ و کوچک، عدد، نماد)','new-password')+pwField('gnP2','تکرار رمز عبور','new-password')+msgH()+'<button type="button" class="gnbtn" id="gnGo">ساخت حساب</button>';
+  card.innerHTML=brandH()+`<p class="gnh">برای اولین استفاده یک حساب مدیر بسازید. رمز عبور فقط به‌صورت هش روی همین دستگاه ذخیره می‌شود. همین رمز، لایه‌های ذخیره‌شده‌ی گوشی را هم رمزنگاری (AES-256) می‌کند.</p>`+fld('gnU','نام کاربری (حداقل ۳ کاراکتر)','text','autocomplete="username" value="'+E(lastU)+'"')+pwField('gnP','رمز عبور (حداقل ۷؛ حرف بزرگ و کوچک، عدد، نماد)','new-password')+pwField('gnP2','تکرار رمز عبور','new-password')+pwField('gnAC','کد مدیر (برای بازیابی داده توسط مدیر؛ از مدیر سامانه بگیرید)','off')+msgH()+'<button type="button" class="gnbtn" id="gnGo">ساخت حساب</button>';
   wireEyes();$('gnGo').onclick=doSetup;card.onkeydown=e=>{if(e.key==='Enter')doSetup()}}
  async function doSetup(){
   if(busy)return;const u=GNA.nrmUser($('gnU').value),p=$('gnP').value,p2=$('gnP2').value;lastU=u;
   if(u.length<3){setMsg('نام کاربری باید حداقل ۳ کاراکتر باشد.');return renderSetup()}
   const is=GNA.pwIssues(p,u);if(is.length){setMsg(is.join(' '));return renderSetup()}
   if(p!==p2){setMsg('تکرار رمز عبور با رمز عبور یکی نیست.');return renderSetup()}
+  const ac=$('gnAC').value.trim();if(!ac){setMsg('کد مدیر را وارد کنید (برای بازیابی داده‌ی رمزنگاری‌شده).');return renderSetup()}
+  if(!await adminOk(ac)){setMsg(admMsg);return renderSetup()}
   busy=true;$('gnGo').disabled=true;$('gnGo').textContent='در حال ساخت ...';
   try{const rec=GNA.genRecovery(),ah={v:1,u,p:await GNA.mkHash(p),r:await GNA.mkHash(rec),cfg:{idle:30},t:Date.now()};
+   await GNSEC.linkInit({password:p,recovery:rec,adminCode:ac});
    ls.set(K.auth,ah);ls.set(K.guard,GNA.newGuard());await log('setup','ساخت حساب مدیر',u);
    busy=false;setMsg('');showRecovery(rec,()=>startSession(u,'setup'))}
   catch(e){busy=false;setMsg('خطا در ساخت حساب: '+e.message);renderSetup()}}
  function showRecovery(code,next,mode){
   brandMode=mode||'setup2';stop();const f=GNA.fmtRecovery(code);
-  card.innerHTML=brandH()+`<p class="gnh"><b>کد بازیابی شما</b><br>این کد فقط یک بار نمایش داده می‌شود. آن را جای امن (غیر از همین گوشی) بنویسید؛ در صورت فراموشی رمز، تنها راه بازگشت است.</p><div class="gnc2" dir="ltr" id="gnRc">${E(f)}</div><div class="gnr"><button type="button" class="gnbtn g" id="gnCp">کپی کد</button></div><label class="gnck"><input type="checkbox" id="gnOk"> کد را در جای امن ذخیره کردم</label><button type="button" class="gnbtn" id="gnNx" disabled>ادامه</button>`;
-  $('gnOk').onchange=()=>$('gnNx').disabled=!$('gnOk').checked;
-  $('gnCp').onclick=async()=>{try{await navigator.clipboard.writeText(f);$('gnCp').textContent='کپی شد'}catch(e){const r=document.createRange();r.selectNodeContents($('gnRc'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('gnCp').textContent='کد انتخاب شد؛ کپی کنید'}};
+  card.innerHTML=brandH()+`<p class="gnh"><b>کد بازیابی شما</b><br>این کد فقط یک بار نمایش داده می‌شود. در صورت فراموشی رمز، تنها راه بازگشت به داده‌ی رمزنگاری‌شده است. یک فایل بازیابی رمزدار هم روی گوشی ذخیره کنید و آن را به جای امن منتقل کنید.</p><div style="display:flex;gap:8px;align-items:center"><div class="gnc2" dir="ltr" id="gnRc" style="flex:1;margin:0">${E(f)}</div><button type="button" class="gnbtn g" id="gnCp" aria-label="کپی کد" title="کپی" style="width:56px;flex:none;font-size:22px;padding:0">📋</button></div>`+pwField('gnFp','رمز فایل بازیابی (جدا از رمز ورود، حداقل ۶ نویسه)','new-password')+pwField('gnFp2','تکرار رمز فایل','new-password')+`<div class="gnr"><button type="button" class="gnbtn g" id="gnFs">ذخیره‌ی فایل بازیابی روی گوشی</button></div><div class="gnm" id="gnFm" style="display:none"></div><label class="gnck"><input type="checkbox" id="gnOk"> کد را در جای امن نگه داشتم</label><button type="button" class="gnbtn" id="gnNx" disabled>ادامه</button>`;
+  wireEyes();let saved=false,failed=false;const upd=()=>{$('gnNx').disabled=!($('gnOk').checked&&(saved||failed))};
+  const fm=(t,ok)=>{const e=$('gnFm');e.style.display='block';e.className='gnm'+(ok?' ok':'');e.textContent=t};
+  $('gnOk').onchange=upd;
+  $('gnFs').onclick=async()=>{const p=$('gnFp').value;if(p.length<6)return fm('رمز فایل باید حداقل ۶ نویسه باشد.');if(p!==$('gnFp2').value)return fm('تکرار رمز فایل یکسان نیست.');
+   try{await GNSEC.recFileSave(code,p);saved=true;fm('فایل بازیابی ذخیره شد. آن را به جای امن منتقل کنید.',true);upd()}catch(e){failed=true;fm('ذخیره‌ی فایل انجام نشد؛ کد را دستی بنویسید.');upd()}};
+  $('gnCp').onclick=async()=>{try{await navigator.clipboard.writeText(f);$('gnCp').textContent='✅'}catch(e){const r=document.createRange();r.selectNodeContents($('gnRc'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('gnCp').textContent='✔'}};
   $('gnNx').onclick=()=>{card.onkeydown=null;next()}}
  /* --- login --- */
  function drawCap(cv,txt){
@@ -9231,7 +9283,11 @@ const GNA=(()=>{
     await log('suspicious','رفتار مشکوک: '+sus.join('، ')+'؛ کپچا الزامی شد',u.slice(0,40));busy=false;setMsg('برای ادامه، تأیید انسانی لازم است.');return renderLogin()}
    const okU=u===A.u,okP=await GNA.chk(p,okU?A.p:{s:A.p.s,h:A.p.h,i:A.p.i});     /* the hash is always computed, even for a wrong username */
    if(okU&&okP){
-    ls.set(K.guard,GNA.onSuccess(g,now));busy=false;captcha=null;setMsg('');return startSession(A.u,'login',g.needCaptcha?' (با کپچا)':'')}
+    ls.set(K.guard,GNA.onSuccess(g,now));busy=false;captcha=null;setMsg('');
+    const st=GNSEC.linkState();
+    if(st==='lk'){try{await GNSEC.linkUnlock(p)}catch(e){setMsg('بازکردن داده ناموفق بود: '+e.message+' — از «فراموشی» برای بازیابی استفاده کنید.');return renderLogin()}}
+    if(st==='none')return renderMigrate(A,p);
+    return startSession(A.u,'login',g.needCaptcha?' (با کپچا)':'')}
    const x=GNA.onFail(g,now);ls.set(K.guard,x.g);
    await log('login_fail','تلاش ناموفق شماره '+fa(x.n)+(x.suspicious?' — بررسی رفتار مشکوک انجام شد':'')+(x.locked?' — قفل '+fa(x.ms/60000)+' دقیقه‌ای':''),u.slice(0,40));
    if(x.suspicious)await log('suspicious','دو تلاش ناموفق پیاپی؛ رفتار مشکوک بررسی شد ('+(sus.join('، ')||'بدون نشانه‌ی ربات')+') و کپچا الزامی شد',u.slice(0,40));
@@ -9239,20 +9295,36 @@ const GNA=(()=>{
    if(x.captcha)captcha=GNA.mkCaptcha();
    busy=false;setMsg(x.locked?'':'نام کاربری یا رمز عبور درست نیست.');renderLogin()
   }catch(e){busy=false;setMsg('خطای غیرمنتظره: '+e.message);renderLogin()}}
+ /* --- فعال‌سازی یک‌باره‌ی رمزنگاری برای حساب‌های قدیمی --- */
+ function renderMigrate(A,p){
+  brandMode='migrate';stop();mark();
+  card.innerHTML=brandH()+`<p class="gnh">برای محافظت از لایه‌های ذخیره‌شده روی گوشی، رمزنگاری با همین رمز ورود فعال می‌شود. برای اینکه مدیر بتواند در صورت فراموشی، دسترسی به داده را بازگرداند، کد مدیر لازم است. یک کد بازیابی تازه هم ساخته می‌شود.</p>`+pwField('gnAC','کد مدیر','off')+msgH()+`<button type="button" class="gnbtn" id="gnGo">فعال‌سازی رمزنگاری</button><button type="button" class="gnlink" id="gnLt">بعداً</button>`;
+  wireEyes();$('gnLt').onclick=()=>{setMsg('');startSession(A.u,'login')};
+  const go=async()=>{if(busy)return;const ac=$('gnAC').value.trim();if(!ac){setMsg('کد مدیر را وارد کنید.');return renderMigrate(A,p)}
+   if(!await adminOk(ac)){setMsg(admMsg);return renderMigrate(A,p)}
+   busy=true;$('gnGo').disabled=true;$('gnGo').textContent='در حال رمزنگاری ...';
+   try{const rec=GNA.genRecovery();await GNSEC.linkInit({password:p,recovery:rec,adminCode:ac});A.r=await GNA.mkHash(rec);ls.set(K.auth,A);await log('cfg','رمزنگاری داده فعال شد',A.u);
+    busy=false;setMsg('');showRecovery(rec,()=>startSession(A.u,'login'),'setup2')}
+   catch(e){busy=false;setMsg('خطا: '+e.message);renderMigrate(A,p)}};
+  $('gnGo').onclick=go;card.onkeydown=e=>{if(e.key==='Enter')go()}}
  /* --- recovery (user code OR owner master code) --- */
  function renderRecover(){
   brandMode='recover';stop();mark();const l=ls.get(K.lim+'rec',GNA.newLim()),rm=GNA.limRemain(l,Date.now());
-  card.innerHTML=brandH()+`<p class="gnh">رمز عبور یا نام کاربری را فراموش کرده‌اید؟ کد بازیابی یا کد مدیر را وارد کنید. می‌توانید نام کاربری فعلی را ببینید، یا نام کاربری و رمز جدید تعریف کنید (نام قبلی جایگزین می‌شود). هر استفاده در گزارش امنیتی ثبت می‌شود.</p>`+fld('gnR','کد بازیابی / کد مدیر','text','dir="ltr" autocomplete="off"')+fld('gnNU','نام کاربری جدید (اختیاری؛ خالی = همان نام قبلی، حداقل ۳ کاراکتر)','text','autocomplete="username"')+pwField('gnP','رمز عبور جدید (حداقل ۷؛ حرف بزرگ و کوچک، عدد، نماد)','new-password')+pwField('gnP2','تکرار رمز عبور جدید','new-password')+msgH()+(rm?`<div class="gnm">بازیابی تا ${fa(Math.ceil(rm/60000))} دقیقه‌ی دیگر قفل است.</div>`:'')+`<button type="button" class="gnbtn" id="gnGo" ${rm?'disabled':''}>بازیابی و تعیین رمز (و نام کاربری) جدید</button><button type="button" class="gnbtn g" id="gnSu" ${rm?'disabled':''}>فقط نمایش نام کاربری فعلی</button><button type="button" class="gnlink" id="gnBk">بازگشت به ورود</button>`;
+  card.innerHTML=brandH()+`<p class="gnh">رمز عبور یا نام کاربری را فراموش کرده‌اید؟ کد بازیابی یا کد مدیر را وارد کنید. می‌توانید نام کاربری فعلی را ببینید، یا نام کاربری و رمز جدید تعریف کنید (نام قبلی جایگزین می‌شود). هر استفاده در گزارش امنیتی ثبت می‌شود.</p>`+fld('gnR','کد بازیابی / کد مدیر','text','dir="ltr" autocomplete="off"')+`<label class="gnl" for="gnRf">یا فایل بازیابی ذخیره‌شده (.gnrec)</label><input id="gnRf" type="file" accept=".gnrec,application/octet-stream">`+pwField('gnRfp','رمز فایل بازیابی (فقط با انتخاب فایل)','off')+fld('gnNU','نام کاربری جدید (اختیاری؛ خالی = همان نام قبلی، حداقل ۳ کاراکتر)','text','autocomplete="username"')+pwField('gnP','رمز عبور جدید (حداقل ۷؛ حرف بزرگ و کوچک، عدد، نماد)','new-password')+pwField('gnP2','تکرار رمز عبور جدید','new-password')+msgH()+(rm?`<div class="gnm">بازیابی تا ${fa(Math.ceil(rm/60000))} دقیقه‌ی دیگر قفل است.</div>`:'')+`<button type="button" class="gnbtn" id="gnGo" ${rm?'disabled':''}>بازیابی و تعیین رمز (و نام کاربری) جدید</button><button type="button" class="gnbtn g" id="gnSu" ${rm?'disabled':''}>فقط نمایش نام کاربری فعلی</button><button type="button" class="gnlink" id="gnBk">بازگشت به ورود</button>`;
   wireEyes();$('gnBk').onclick=()=>{setMsg('');renderLogin()};$('gnGo').onclick=doRecover;$('gnSu').onclick=doShowUser;card.onkeydown=e=>{if(e.key==='Enter')doRecover()}}
- /* نمایش نام کاربری فعلی پس از تأیید کد بازیابی (بدون تغییر رمز) */
+ /* ورودی بازیابی: کد تایپ‌شده یا فایل بازیابی رمزدار */
+ async function recInput(l){const fl=$('gnRf')&&$('gnRf').files[0];
+  if(fl){try{const c=await GNSEC.recFileRead(fl,$('gnRfp').value);return{file:true,code:GNA.nrmCode(c),raw:String(c)}}catch(e){ls.set(K.lim+'rec',GNA.limFail(l,Date.now()));await log('recover_fail','فایل بازیابی نامعتبر یا رمز فایل اشتباه');throw e}}
+  return{file:false,code:GNA.nrmCode($('gnR').value),raw:$('gnR').value.trim()}}
+ const noInput=()=>!($('gnRf')&&$('gnRf').files[0])&&!$('gnR').value.trim();
  async function doShowUser(){
   if(busy)return;const A=ls.get(K.auth,null);if(!A)return renderSetup();
   let l=ls.get(K.lim+'rec',GNA.newLim());if(GNA.limRemain(l,Date.now())>0)return renderRecover();
-  const code=GNA.nrmCode($('gnR').value);
-  if(!code&&!$('gnR').value.trim()){setMsg('ابتدا کد بازیابی یا کد مدیر را وارد کنید.');return renderRecover()}
+  if(noInput()){setMsg('ابتدا کد بازیابی را بنویسید یا فایل بازیابی را انتخاب کنید.');return renderRecover()}
   busy=true;$('gnSu').disabled=true;$('gnSu').textContent='در حال بررسی ...';
   try{
-   const asMaster=await GNA.chk($('gnR').value.trim(),GNA.MASTER),asUser=asMaster?false:await GNA.chk(code,A.r);
+   const ri=await recInput(l);
+   const asMaster=ri.file?false:await GNA.chk(ri.raw,GNA.MASTER),asUser=asMaster?false:await GNA.chk(ri.code,A.r);
    if(!asMaster&&!asUser){ls.set(K.lim+'rec',GNA.limFail(l,Date.now()));await log('recover_fail','کد بازیابی نادرست (درخواست نمایش نام کاربری)');busy=false;setMsg('کد بازیابی درست نیست.');return renderRecover()}
    ls.set(K.lim+'rec',GNA.newLim());await log('recover_name','نمایش نام کاربری با کد بازیابی',A.u);
    busy=false;setMsg('نام کاربری شما: '+A.u,true);renderRecover()
@@ -9260,16 +9332,21 @@ const GNA=(()=>{
  async function doRecover(){
   if(busy)return;const A=ls.get(K.auth,null);if(!A)return renderSetup();
   let l=ls.get(K.lim+'rec',GNA.newLim());if(GNA.limRemain(l,Date.now())>0)return renderRecover();
-  const code=GNA.nrmCode($('gnR').value),p=$('gnP').value,p2=$('gnP2').value;
+  const p=$('gnP').value,p2=$('gnP2').value;
   const nu=GNA.nrmUser($('gnNU').value);
+  if(noInput()){setMsg('کد بازیابی را بنویسید یا فایل بازیابی را انتخاب کنید.');return renderRecover()}
   if(nu&&nu.length<3){setMsg('نام کاربری جدید باید حداقل ۳ کاراکتر باشد.');return renderRecover()}
   const is=GNA.pwIssues(p,nu||A.u);if(is.length){setMsg(is.join(' '));return renderRecover()}
   if(p!==p2){setMsg('تکرار رمز عبور با رمز عبور یکی نیست.');return renderRecover()}
   busy=true;$('gnGo').disabled=true;$('gnGo').textContent='در حال بررسی ...';
   try{
-   const asMaster=await GNA.chk($('gnR').value.trim(),GNA.MASTER),asUser=asMaster?false:await GNA.chk(code,A.r);   /* owner code: exact match (case + symbols) */
+   const ri=await recInput(l);
+   const asMaster=ri.file?false:await GNA.chk(ri.raw,GNA.MASTER),asUser=asMaster?false:await GNA.chk(ri.code,A.r);   /* owner code: exact match (case + symbols) */
    if(!asMaster&&!asUser){ls.set(K.lim+'rec',GNA.limFail(l,Date.now()));await log('recover_fail','کد بازیابی نادرست');busy=false;setMsg('کد بازیابی درست نیست.');return renderRecover()}
-   const rec=GNA.genRecovery(),oldU=A.u;A.p=await GNA.mkHash(p);A.r=await GNA.mkHash(rec);if(nu)A.u=nu;ls.set(K.auth,A);lastU=A.u;
+   const rec=GNA.genRecovery(),oldU=A.u;
+   if(GNSEC.linkState()==='lk')await GNSEC.linkRecover({how:asMaster?'admin':'user',code:asMaster?ri.raw:ri.code,newPassword:p,newRecovery:rec});   /* اگر داده باز نشود، حساب تغییر نمی‌کند */
+   GNSEC.linkDrop();
+   A.p=await GNA.mkHash(p);A.r=await GNA.mkHash(rec);if(nu)A.u=nu;ls.set(K.auth,A);lastU=A.u;
    ls.set(K.guard,GNA.newGuard());ls.set(K.lim+'rec',GNA.newLim());captcha=null;
    if(nu&&nu!==oldU)await log('recover_name','نام کاربری از «'+oldU+'» به «'+nu+'» تغییر کرد',nu);
    await log(asMaster?'recover_master':'recover_user',asMaster?'بازیابی رمز با کد مدیر (ایجاد رمز و کد بازیابی جدید)':'بازیابی رمز با کد بازیابی کاربر',A.u);
@@ -9284,13 +9361,13 @@ const GNA=(()=>{
   card.onkeydown=null;card.innerHTML='';lock(false);window.dispatchEvent(new Event('resize'));try{if(typeof map!=='undefined')map.invalidateSize()}catch(e){}}
  function closeAll(){try{document.querySelectorAll('.sheet.show').forEach(e=>e.classList.remove('show','peek'));if(typeof setMk==='function')setMk(false);if(typeof navSync==='function')navSync()}catch(e){}}
  function endSession(k,d){
-  if(!sessUser)return;const u=sessUser;sessUser='';closeAll();ss.set(null);try{localStorage.setItem(K.out,String(Date.now()))}catch(e){}
+  if(!sessUser)return;const u=sessUser;sessUser='';closeAll();ss.set(null);GNSEC.linkDrop();try{localStorage.setItem(K.out,String(Date.now()))}catch(e){}
   log(k,d,u);captcha=null;setMsg(k==='timeout'?'به‌دلیل بی‌فعالیتی از حساب خارج شدید.':'');lock(true);renderLogin()}
  const touch=()=>{la=Date.now()};
  ['pointerdown','keydown','touchstart','wheel'].forEach(ev=>addEventListener(ev,touch,{passive:true,capture:true}));
  setInterval(()=>{if(!sessUser)return;if(Date.now()-la>idleMs)endSession('timeout','خروج خودکار پس از '+fa(Math.round(idleMs/60000))+' دقیقه بی‌فعالیتی');else{const s=ss.get();if(s){s.la=la;ss.set(s)}}},10000);
  document.addEventListener('visibilitychange',()=>{if(sessUser&&!document.hidden&&Date.now()-la>idleMs)endSession('timeout','خروج خودکار پس از '+fa(Math.round(idleMs/60000))+' دقیقه بی‌فعالیتی')});
- addEventListener('storage',e=>{if(e.key===K.out&&sessUser){sessUser='';closeAll();ss.set(null);lock(true);setMsg('از حساب خارج شدید.');renderLogin()}});
+ addEventListener('storage',e=>{if(e.key===K.out&&sessUser){sessUser='';closeAll();ss.set(null);GNSEC.linkDrop();lock(true);setMsg('از حساب خارج شدید.');renderLogin()}});
  /* ---------- security page ---------- */
  const pg=()=>$('secBody');
  let sf='all',shown=150,chain=null;
@@ -9313,7 +9390,7 @@ const GNA=(()=>{
     if(!await GNA.chk($('gpC').value,A.p)){ls.set(K.lim+'chg',GNA.limFail(l,Date.now()));await log('pw_change_fail','رمز فعلی اشتباه وارد شد');return m('رمز عبور فعلی درست نیست.')}
     ls.set(K.lim+'chg',GNA.newLim());
     const n=$('gpN').value,is=GNA.pwIssues(n,A.u);if(is.length)return m(is.join(' '));if(n!==$('gpN2').value)return m('تکرار رمز جدید یکی نیست.');
-    A.p=await GNA.mkHash(n);ls.set(K.auth,A);await log('pw_change','رمز عبور تغییر کرد');
+    await GNSEC.linkChangePw($('gpC').value,n);A.p=await GNA.mkHash(n);ls.set(K.auth,A);await log('pw_change','رمز عبور تغییر کرد');
     b.remove();if(typeof toast==='function')toast('✔ رمز عبور تغییر کرد')}
    catch(e){m('خطا: '+e.message)}
    finally{go.disabled=false}}}
@@ -9328,13 +9405,14 @@ const GNA=(()=>{
   <div class="row"><button type="button" class="btn" id="secRc">کد بازیابی جدید</button></div>
   <div id="secForm"></div>
   <h4 style="margin:14px 0 6px">گزارش رویدادها (${fa(list.length)} از ${fa(L.length)})</h4>
-  <div class="row"><select id="secF" style="flex:1"><option value="all">همه‌ی رویدادها</option><option value="bad" ${sf==='bad'?'selected':''}>فقط رویدادهای مشکوک/ناموفق</option>${types.map(k=>`<option value="${k}" ${sf===k?'selected':''}>${LB[k]}</option>`).join('')}</select><button type="button" class="btn g" id="secCsv">خروجی CSV</button></div>
+  <div class="row"><select id="secF" style="flex:1"><option value="all">همه‌ی رویدادها</option><option value="bad" ${sf==='bad'?'selected':''}>فقط رویدادهای مشکوک/ناموفق</option>${types.map(k=>`<option value="${k}" ${sf===k?'selected':''}>${LB[k]}</option>`).join('')}</select><button type="button" class="btn g" id="secCsv">خروجی CSV</button><button type="button" class="btn g" id="secDel">🗑 حذف تاریخچه</button></div>
   <div class="secw"><table class="sect"><thead><tr><th>زمان</th><th>رویداد</th><th>کاربر</th><th>جزئیات</th></tr></thead><tbody>${rows||'<tr><td colspan="4">رویدادی ثبت نشده است.</td></tr>'}</tbody></table></div>${list.length>shown?'<div class="row" style="justify-content:center"><button type="button" class="btn g" id="secMore">نمایش بیشتر</button></div>':''}
-  <div class="box n" style="font-size:12px;margin-top:10px">گزارش حداکثر ۱۰۰۰ رویداد آخر را نگه می‌دارد و به‌صورت زنجیره‌ی هش ثبت می‌شود؛ هر دستکاری یا حذف رویداد در بالای صفحه گزارش می‌شود. رمز و کد بازیابی هرگز در گزارش نوشته نمی‌شوند.</div>`;
+  <div class="box n" style="font-size:12px;margin-top:10px">گزارش حداکثر ۱۰۰۰ رویداد آخر را نگه می‌دارد (با «حذف تاریخچه» می‌توانید همه را پاک کنید؛ خودِ پاک‌سازی ثبت می‌شود) و به‌صورت زنجیره‌ی هش ثبت می‌شود؛ هر دستکاری یا حذف رویداد در بالای صفحه گزارش می‌شود. رمز و کد بازیابی هرگز در گزارش نوشته نمی‌شوند.</div>`;
   $('secIdle').onchange=()=>{const a=ls.get(K.auth,{});a.cfg=a.cfg||{};a.cfg.idle=+$('secIdle').value;ls.set(K.auth,a);idleMs=cfgIdle();log('cfg','زمان خروج خودکار: '+fa(a.cfg.idle)+' دقیقه');toast('ذخیره شد')};
   $('secF').onchange=()=>{sf=$('secF').value;shown=150;renderSec()};
   const m=$('secMore');if(m)m.onclick=()=>{shown+=200;renderSec()};
   $('secCsv').onclick=()=>csv(list);
+  $('secDel').onclick=async()=>{if(!await dlg('همه‌ی رویدادهای گزارش حذف شود؟ این کار برگشت‌پذیر نیست.'))return;ls.set(K.log,[]);await log('log_clear','گزارش رویدادها توسط کاربر پاک شد');shown=150;renderSec()};
   $('secRc').onclick=()=>secForm('rc');
   GNA.verify(L).then(v=>{const c=$('secChain');if(!c)return;c.textContent=v.ok?'✅ یکپارچگی گزارش تأیید شد.':'⚠️ گزارش دستکاری یا ناقص شده است (نزدیک رویداد '+fa(v.at+1)+').';c.className='sch '+(v.ok?'ok':'er')})}
  function csv(list){
@@ -9351,9 +9429,11 @@ const GNA=(()=>{
    if(!await GNA.chk($('sfC').value,A.p)){ls.set(K.lim+'chg',GNA.limFail(l,Date.now()));await log('pw_change_fail','رمز فعلی اشتباه وارد شد');return m('رمز عبور فعلی درست نیست.')}
    ls.set(K.lim+'chg',GNA.newLim());
    if(kind==='pw'){const n=$('sfN').value,is=GNA.pwIssues(n,A.u);if(is.length)return m(is.join(' '));if(n!==$('sfN2').value)return m('تکرار رمز جدید یکی نیست.');
-    A.p=await GNA.mkHash(n);ls.set(K.auth,A);await log('pw_change','رمز عبور تغییر کرد');f.innerHTML='<div class="sc ok">رمز عبور تغییر کرد.</div>';renderSecLater()}
-   else{const rc=GNA.genRecovery();A.r=await GNA.mkHash(rc);ls.set(K.auth,A);await log('recovery_regen','کد بازیابی جدید ساخته شد');
-    f.innerHTML=`<div class="sc"><b>کد بازیابی جدید (فقط یک بار نمایش داده می‌شود):</b><div class="gnc2" dir="ltr">${E(GNA.fmtRecovery(rc))}</div></div>`;renderSecLater()}}}
+    await GNSEC.linkChangePw($('sfC').value,n);A.p=await GNA.mkHash(n);ls.set(K.auth,A);await log('pw_change','رمز عبور تغییر کرد');f.innerHTML='<div class="sc ok">رمز عبور تغییر کرد.</div>';renderSecLater()}
+   else{const rc=GNA.genRecovery();await GNSEC.linkNewRecovery($('sfC').value,rc);A.r=await GNA.mkHash(rc);ls.set(K.auth,A);await log('recovery_regen','کد بازیابی جدید ساخته شد');
+    f.innerHTML=`<div class="sc"><b>کد بازیابی جدید (فقط یک بار نمایش داده می‌شود):</b><div style="display:flex;gap:8px;align-items:center"><div class="gnc2" dir="ltr" id="sfRc" style="flex:1;margin:0">${E(GNA.fmtRecovery(rc))}</div><button type="button" class="btn g" id="sfCp" aria-label="کپی کد" title="کپی" style="min-width:52px;font-size:22px">📋</button></div><label class="gnl2">رمز فایل بازیابی (حداقل ۶)<input id="sfFp" type="password" autocomplete="new-password"></label><div class="row"><button type="button" class="btn g" id="sfFs">ذخیره‌ی فایل بازیابی رمزدار</button></div><div id="sfFm" class="gnm" style="display:none"></div></div>`;
+     $('sfCp').onclick=async()=>{const x=GNA.fmtRecovery(rc);try{await navigator.clipboard.writeText(x);$('sfCp').textContent='✅'}catch(e){const r=document.createRange();r.selectNodeContents($('sfRc'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('sfCp').textContent='✔'}};
+     $('sfFs').onclick=async()=>{const e=$('sfFm');e.style.display='block';try{await GNSEC.recFileSave(rc,$('sfFp').value);e.textContent='فایل بازیابی ذخیره شد.'}catch(x){e.textContent=x.message}};renderSecLater()}}}
  const renderSecLater=()=>setTimeout(()=>{const g=$('secChain');if(g){const L=ls.get(K.log,[]);GNA.verify(L).then(v=>{g.textContent=v.ok?'✅ یکپارچگی گزارش تأیید شد.':'⚠️ گزارش دستکاری شده است.'})}},400);
  /* ---------- tiles in the «سایر» menu ---------- */
  function tiles(){
@@ -9368,7 +9448,7 @@ const GNA=(()=>{
   const A=ls.get(K.auth,null);
   if(!A){lock(true);renderSetup();return}
   const s=ss.get();idleMs=cfgIdle();
-  if(s&&s.u===A.u&&Date.now()-(s.la||s.t)<idleMs){sessUser=A.u;la=Date.now();lock(false);return}
+  if(s&&s.u===A.u&&Date.now()-(s.la||s.t)<idleMs&&(GNSEC.linkState()!=='lk'||GNSEC.hasKey())){sessUser=A.u;la=Date.now();lock(false);return}
   if(s)ss.set(null);lock(true);renderLogin()}
  try{boot()}catch(e){card.innerHTML='<div class="gnm">خطا در راه‌اندازی ورود: '+E(e.message)+'</div>';lock(true)}
  window.GN_SEC={open:secOpen,logout:()=>endSession('logout','خروج از حساب')};
@@ -10315,7 +10395,7 @@ async function start(){if(S)return;
  segUi();g('arH').value=S.groundHeight;g('arHv').textContent=S.groundHeight.toFixed(1).replace('.', '٫');g('arMv').textContent=S.mx;g('arMx').value=S.mx;ofl();g('arAuto').checked=S.auto;
  g('arH').oninput=e=>{S.groundHeight=Math.max(.8,Math.min(2.2,Number(e.target.value)||1.5));g('arHv').textContent=S.groundHeight.toFixed(1).replace('.', '٫');sv()};g('arMx').oninput=e=>{S.mx=+e.target.value;S.mxUser=true;g('arMv').textContent=S.mx};
  g('arM').onclick=()=>{S.off=Math.max(-180,S.off-1);ofl();sv()};g('arP').onclick=()=>{S.off=Math.min(180,S.off+1);ofl();sv()};g('arAuto').onchange=e=>{S.auto=e.target.checked;S.prev=null;sv()};
- const pn=g('arSettingsPanel'),panel=o=>{pn.classList.toggle('arCollapsed',!o)};S.panel=panel;g('arSettingsBtn').onclick=()=>panel(pn.classList.contains('arCollapsed'));g('arSetX').onclick=()=>panel(false);g('arSt').onclick=()=>{panel(true);openSec('arSecFix')};const secs=[...pn.querySelectorAll(':scope>details')];secs.forEach(d=>d.addEventListener('toggle',()=>{if(d.open)secs.forEach(o=>{if(o!==d)o.open=false})}));pn.addEventListener('input',sums);pn.addEventListener('change',sums);g('arDockSw').checked=S.dock;g('arDockSw').onchange=e=>{S.dock=e.target.checked;S.dockK=null;S.dockOff=null;sv();if(!S.dock)g('arDock').hidden=true};pn.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const hh=g('arH');hh.value=b.dataset.h;hh.dispatchEvent(new Event('input',{bubbles:true}))});g('arStrip').onclick=()=>{S.nearUntil=Date.now()+6000;S.nearT=0};
+ const pn=g('arSettingsPanel'),panel=o=>{pn.classList.toggle('arCollapsed',!o);if(o)pn.classList.remove('arMin')};{const sh=pn.querySelector('.arSh');let y0=null;sh.addEventListener('click',e=>{if(e.target.closest('#arSetX'))return;pn.classList.toggle('arMin')});sh.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});sh.addEventListener('touchend',e=>{if(y0==null)return;const d=e.changedTouches[0].clientY-y0;y0=null;if(d>30){pn.classList.add('arMin');e._h=1}else if(d<-30)pn.classList.remove('arMin')},{passive:true})};S.panel=panel;g('arSettingsBtn').onclick=()=>{if(pn.classList.contains('arMin')&&!pn.classList.contains('arCollapsed'))pn.classList.remove('arMin');else panel(pn.classList.contains('arCollapsed'))};g('arSetX').onclick=()=>panel(false);g('arSt').onclick=()=>{panel(true);openSec('arSecFix')};const secs=[...pn.querySelectorAll(':scope>details')];secs.forEach(d=>d.addEventListener('toggle',()=>{if(d.open)secs.forEach(o=>{if(o!==d)o.open=false})}));pn.addEventListener('input',sums);pn.addEventListener('change',sums);g('arDockSw').checked=S.dock;g('arDockSw').onchange=e=>{S.dock=e.target.checked;S.dockK=null;S.dockOff=null;sv();if(!S.dock)g('arDock').hidden=true};pn.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{const hh=g('arH');hh.value=b.dataset.h;hh.dispatchEvent(new Event('input',{bubbles:true}))});g('arStrip').onclick=()=>{S.nearUntil=Date.now()+6000;S.nearT=0};
  g('arSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.rmode=b.dataset.r==='auto'?'auto':+b.dataset.r;if(S.rmode!=='auto')S.radius=S.rmode;S.built=null;segUi();sv()};
 
 
@@ -10557,7 +10637,7 @@ function drawNear(cx,m,fl,gh,f){let p=S.pts&&S.pts[0];
  if(!p.ln){const e=gRing(m,fl,gh,p.x,p.y,.6);gStroke(cx,e,9,'rgba(255,255,255,.95)');gStroke(cx,e,5,col);
   const c0=cam(m,p.x,p.y,-gh);if(c0[2]>.4){const q=scr(c0,fl);cx.fillStyle=col;cx.beginPath();cx.arc(q[0],q[1],5,0,7);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke()}}
  dockUpdate(p)}
-function tap(e){if(S.gnd){gndTap(e);return}if(!g('arSettingsPanel').classList.contains('arCollapsed')){S.panel(false);return}const r=S.cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null;
+function tap(e){if(S.gnd){gndTap(e);return}if(!g('arSettingsPanel').classList.contains('arCollapsed')&&!g('arSettingsPanel').classList.contains('arMin')){S.panel(false);return}const r=S.cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=null;
  S.hits.forEach(h=>{if(x>=h.r.x&&x<=h.r.x+h.r.w&&y>=h.r.y-6&&y<=h.r.y+h.r.h+10)b={F:h.p.f,l:h.p.l,d:h.p.d,p:h.p}});
  if(S.cal){let bb=null;(S.anch||[]).forEach(a=>{const d=Math.hypot(a.sx-x,a.sy-y);if(d<70&&(!bb||d<bb.d))bb={d,a}});if(bb)S.tsel={x:bb.a.x,y:bb.a.y};return}
  if(!b)S.segs.forEach(s=>{if(!s.sc)return;const p=s.sc[0],q=s.sc[1],dx=q[0]-p[0],dy=q[1]-p[1],l=dx*dx+dy*dy;let t=l?((x-p[0])*dx+(y-p[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(p[0]+t*dx-x,p[1]+t*dy-y);if(d<=Math.max(16,s.sc[2])&&(!b||d<b.dd))b={dd:d,F:s.f,l:s.l,d:s.d}});
@@ -10605,6 +10685,8 @@ const es=document.getElementById('eSave').onclick;document.getElementById('eSave
 #gnAR #arToast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 150px);left:24px;right:24px;z-index:6;background:rgba(15,23,42,.9);border:1px solid var(--gb);border-radius:16px;padding:10px 14px;font-size:13px}
 #gnAR #arSettingsPanel{max-height:66vh;overflow:auto;background:rgba(15,23,42,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:22px 22px 0 0;padding:6px 14px calc(env(safe-area-inset-bottom,0px) + 14px);gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.45);transition:transform .22s ease,visibility .22s;visibility:visible}
 #gnAR #arSettingsPanel.arCollapsed{transform:translateY(105%);visibility:hidden}
+#gnAR #arSettingsPanel.arMin:not(.arCollapsed){transform:translateY(calc(100% - 66px));overflow:hidden}
+#gnAR .arSh{cursor:pointer;touch-action:none;min-height:44px}#gnAR .arSh b:after{content:' ⌄';font-weight:400;opacity:.7}#gnAR #arSettingsPanel.arMin .arSh b:after{content:' ⌃'}
 #gnAR #arSettingsPanel:before{content:"";justify-self:center;width:42px;height:4px;border-radius:2px;background:rgba(255,255,255,.3);margin:4px 0 0}
 #gnAR .arSh{display:flex;align-items:center;justify-content:space-between}#gnAR .arSh b{font-size:16px}
 #gnAR .arB2{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:16px}
@@ -10939,7 +11021,7 @@ window.gnRoute={name,refresh};
 /* GN-NETMODE: کلید دستی آنلاین/آفلاین (آفلاین = هیچ درخواستی به اینترنت؛ فقط MBTiles و ابزارهای آفلاین؛ بدون مسیریابی) */
 (()=>{'use strict';
 const on=GN_ONLINE,ls={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
-const set=v=>{ls.s('gn_net',v?'on':'off');ls.s('gn_net_ack','1');location.reload()};
+const set=v=>{try{if(v)sessionStorage.removeItem('gn_net_keep');else sessionStorage.setItem('gn_net_keep','1')}catch(e){}ls.s('gn_net',v?'on':'off');ls.s('gn_net_ack','1');location.reload()};
 if(!on){const st=document.createElement('style');st.textContent='#rtBtn,#sRoute{display:none!important}';document.head.appendChild(st)}
 const s=document.getElementById('sSet');
 if(s){const h=s.querySelector('.shd')||s.querySelector('h3'),d=document.createElement('div');d.id='gnNet';d.style.cssText='margin:6px 0 10px;padding:10px;border:1px solid #cfd8e3;border-radius:12px;display:grid;gap:6px';
@@ -10957,7 +11039,7 @@ const sheet=(id,title,msg,btns)=>{if(document.getElementById(id))return;const o=
  o.innerHTML='<div style="background:#fff;color:#222;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;text-align:center;font-family:inherit"><div style="font-size:19px;font-weight:700;margin-bottom:8px">'+title+'</div><div style="font-size:15px;line-height:2;color:#555;margin-bottom:16px">'+msg+'</div><div style="display:flex;gap:12px">'+btns.map((b,i)=>'<button type="button" data-i="'+i+'" style="flex:1;min-height:50px;border-radius:25px;font:inherit;font-size:16px;font-weight:700;'+(b.p?'border:0;background:#1b8f6f;color:#fff':'border:1.5px solid #1b8f6f;background:#fff;color:#1b8f6f')+'">'+b.t+'</button>').join('')+'</div></div>';
  document.documentElement.appendChild(o);o.querySelectorAll('button').forEach(x=>x.onclick=()=>{o.remove();btns[+x.dataset.i].f()})};
 const ask=()=>{if(!GN_ONLINE||navigator.onLine===false)return;
- sheet('gnBackOn','اینترنت دوباره وصل شد','مایل به استفاده از نقشه‌های آنلاین هستید؟',[{t:'بله، آنلاین',p:1,f:()=>{window.__gnHold=false;try{mbAuto()}catch(e){}}},{t:'نه، آفلاین بمانم',f:()=>{try{localStorage.setItem('gn_net','off')}catch(e){}location.reload()}}])};
+ sheet('gnBackOn','اینترنت دوباره وصل شد','مایل به استفاده از نقشه‌های آنلاین هستید؟',[{t:'بله، آنلاین',p:1,f:()=>{window.__gnHold=false;try{mbAuto()}catch(e){}}},{t:'نه، آفلاین بمانم',f:()=>{try{localStorage.setItem('gn_net','off');sessionStorage.setItem('gn_net_keep','1')}catch(e){}location.reload()}}])};
 addEventListener('offline',()=>{window.__gnHold=true;try{mbAuto()}catch(e){}try{toast('اینترنت قطع شد؛ نقشه‌ی آفلاین (MBTiles) استفاده می‌شود',4500)}catch(e){}});
 addEventListener('online',()=>{if(window.__gnHold)setTimeout(ask,400)});
 if(navigator.onLine===false)setTimeout(()=>{try{mbAuto()}catch(e){}},1500);
