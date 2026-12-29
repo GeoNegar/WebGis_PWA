@@ -6,7 +6,7 @@
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.10-r15';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.10-r17';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
 const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -2228,23 +2228,24 @@ const GNSEC=(()=>{
   const rc=normRC(code);let how=null,rd=null;
   if(rc.length===20){rd=await kdf(rc,unb64(cfg.rs));if(same(rd.h,unb64(cfg.rh)))how='rc'}
   if(!how&&hasAdmin()){try{if(await GNA.chk(String(code).trim(),GNA.MASTER))how='admin'}catch(e){}}
-  if(!how&&hasAdmin()&&GNA.MASTER_OLD){try{if(await GNA.chk(String(code).trim(),GNA.MASTER_OLD))how='admin'}catch(e){}}
+  if(!how&&hasAdmin()&&GNA.MASTER_OLD){try{if(await GNA.chk(String(code).trim(),GNA.MASTER_OLD)||await GNA.chk(String(code).trim(),GNA.MASTER_OLD2))how='admin'}catch(e){}}
   if(!how)return null;
   let raw=null;
   if(cfg.enc){
    if(!cfg.wk)throw new Error('این داده با قالب قدیمی رمزنگاری شده و بازیابی ندارد');
    if(how==='rc')raw=await unwrapKey(rd.k,cfg.wr);
-   else{if(!cfg.wa)throw new Error('کد مدیر هنگام رمزنگاری برای این داده ثبت نشده است');raw=cfg.wp?await liteAdmRaw(code,cfg.wa):await unwrapKey((await kdf(String(code).trim(),unb64(cfg.as))).k,cfg.wa)}}
+   else{if(!cfg.wa)throw new Error('کد مدیر هنگام رمزنگاری برای این داده ثبت نشده است');raw=cfg.wp?await liteAdmRaw(code,cfg.wa,cfg.wp===1):await unwrapKey((await kdf(String(code).trim(),unb64(cfg.as))).k,cfg.wa)}}
   return{how,raw}}
  /* ---- ساخت قفل / رمزنگاری / کد بازیابی ---- */
  async function encryptAllWith(k){const recs=await _all();for(const o of recs){const e=await encJSON(k,o);await _put({id:o.id,_e:1,iv:e.iv,ct:e.ct})}}
  async function addRecovery(c){const RC=mkRC(),rs=rnd(16),rd=await kdf(RC,rs);c.rs=b64(rs);c.rh=b64(rd.h);if(c.enc||c._wantWr){c.wr=await wrapKey(rd.k,dek)}return RC}
- /*ADM_RSA*/const LITE_RSA={"pub":{"kty":"RSA","n":"5l710rkvbF-d2Oy3TefhYiagZ5Xa-muowJwfJeuEENwJu3Ajh54-WNUV9OrNs8N8AhkeyWL7o-hR45F-tuTx6S7ayZp6e9gn47mWFlWec_FbQUtk_b7Y_kA54HqPBZ__E-X9QsKaTGkK8AGZMKB7Aqx62GLN_1Tw4gErdafXa1Y05q1rkGrfbiDJDNNgDaUl-tmi3uUiAVvGrsSPiaSwn9AvL74v4bGFpWOppaLGax6k7Km3h0FdDqanI3mRUgOSGLGTq5jLDYQKLJ9jLvBDM31xZchW0lACXMl2dcpP9mzRR93aZCUJbwlLfKC_jw2aMqOtePYoOa7BbLCYVq8qq7wkRbKnSGOSCKwg_wIx6Tl8eKRQAanKD7HPO_aH3aT2yzlA9lP8ZdDKslh-Wi89GLuegUESQfblW6UPW5QElt0TtPRJczgzq1Jst6ezu00i55etQ_knpX9t5Y3CnjLWF4kw4Tg8Wc4amRTLtKWOZL8vHesLfjg31LP1YDu4EuiR","e":"AQAB","alg":"RSA-OAEP-256","ext":true,"key_ops":["encrypt"]},"ks":"4zRLKl7Hw6dd6iGrtdjcyQ==","iv":"5dPuQTzn/bM7ZQWe","ct":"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"};/*END_ADM_RSA*/
- async function liteAdmRaw(code,wa){const ub=s=>unb64(s),km=await crypto.subtle.importKey('raw',te.encode(String(code).trim().normalize('NFC')),'PBKDF2',false,['deriveBits']);
-  const kb=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub(LITE_RSA.ks),iterations:600000},km,256),k=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']);
-  const pk=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(LITE_RSA.iv)},k,ub(LITE_RSA.ct)),pr=await crypto.subtle.importKey('pkcs8',pk,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+ /*ADM_RSA*/const LITE_RSA={"pub":{"kty":"RSA","n":"4gZN9Cxr7NMiC-Zgva4-5JBfKE8HnOV2PG45h0ncvkNuj-silQ3AU00SmVgeN2ifNdU1pNIvBiJFXjlBsPXB0Ibgw7KolSGyRVtdB82bUCSgG75DGeUwBn6geQnAbnrJ-MfvZahUmAcXH78rESZ8_AQClXT7ANdw6wMWN_PoGR1ygIxOe4pvCDCmEYASoMPQVI7I5gTcz8QxQ-HCAVc8qkCH9BhjyEUvbTe1lBhcaxDUhZufQ70k887edaS-XJIuaYxZKijyGA_eunI_w9rqIODx7LFU7B3TYfBPqxADKuUTOl1gQoscYSszAMrS5t49iYCLK_cKRZDG_tOdsOZ2RRoTXtvpP2URHcuIuRyXP-ZL0MrQzXEDgDOLQ71MXUirTq6kcHtm2sW4bQ9f67cw7Lk7sL11mXBdk8SpZ7uoW_ZXmF05KCEy2JFGI_cn8jczPjzs8injwsxFOXzej6QhAuZ49p-cQ9bA5L0dZ6_NiJrgDkfMqLQVBXdokykZ6_Y9","e":"AQAB","alg":"RSA-OAEP-256","ext":true,"key_ops":["encrypt"]},"ks":"U4vnlhxQ6exlq8GKsI1U1Q==","iv":"eNs7Z48WjQmku4pP","ct":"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"};/*END_ADM_RSA*/
+const LITE_RSA_OLD={"pub":{"kty":"RSA","n":"5l710rkvbF-d2Oy3TefhYiagZ5Xa-muowJwfJeuEENwJu3Ajh54-WNUV9OrNs8N8AhkeyWL7o-hR45F-tuTx6S7ayZp6e9gn47mWFlWec_FbQUtk_b7Y_kA54HqPBZ__E-X9QsKaTGkK8AGZMKB7Aqx62GLN_1Tw4gErdafXa1Y05q1rkGrfbiDJDNNgDaUl-tmi3uUiAVvGrsSPiaSwn9AvL74v4bGFpWOppaLGax6k7Km3h0FdDqanI3mRUgOSGLGTq5jLDYQKLJ9jLvBDM31xZchW0lACXMl2dcpP9mzRR93aZCUJbwlLfKC_jw2aMqOtePYoOa7BbLCYVq8qq7wkRbKnSGOSCKwg_wIx6Tl8eKRQAanKD7HPO_aH3aT2yzlA9lP8ZdDKslh-Wi89GLuegUESQfblW6UPW5QElt0TtPRJczgzq1Jst6ezu00i55etQ_knpX9t5Y3CnjLWF4kw4Tg8Wc4amRTLtKWOZL8vHesLfjg31LP1YDu4EuiR","e":"AQAB","alg":"RSA-OAEP-256","ext":true,"key_ops":["encrypt"]},"ks":"4zRLKl7Hw6dd6iGrtdjcyQ==","iv":"5dPuQTzn/bM7ZQWe","ct":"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"};
+ async function liteAdmRaw(code,wa,old){const R=old&&typeof LITE_RSA_OLD!=='undefined'?LITE_RSA_OLD:LITE_RSA,ub=s=>unb64(s),km=await crypto.subtle.importKey('raw',te.encode(String(code).trim().normalize('NFC')),'PBKDF2',false,['deriveBits']);
+  const kb=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub(R.ks),iterations:600000},km,256),k=await crypto.subtle.importKey('raw',kb,'AES-GCM',false,['decrypt']);
+  const pk=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(R.iv)},k,ub(R.ct)),pr=await crypto.subtle.importKey('pkcs8',pk,{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
   return new Uint8Array(await crypto.subtle.decrypt({name:'RSA-OAEP'},pr,ub(wa)))}
- async function addAdminWrap(c,code){const pu=await crypto.subtle.importKey('jwk',LITE_RSA.pub,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);c.wp=1;c.wa=b64(await crypto.subtle.encrypt({name:'RSA-OAEP'},pu,dek))}
+ async function addAdminWrap(c,code){const pu=await crypto.subtle.importKey('jwk',LITE_RSA.pub,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);c.wp=2;c.wa=b64(await crypto.subtle.encrypt({name:'RSA-OAEP'},pu,dek))}
 
  /* ---- لایه‌ی ذخیره‌سازی ---- */
  const _put=DB.put.bind(DB),_all=DB.all.bind(DB);
@@ -2404,7 +2405,7 @@ const GNSEC=(()=>{
  async function linkUnlock(pw,pre){const d=pre||await check(pw);if(!d)throw new Error('رمز با قفل داده سازگار نیست');if(cfg.wk)await setDek(await unwrapKey(d.k,cfg.wk));const o=document.getElementById('gnSecLock');if(o)o.remove();unlocked=true;lockedNow=false;lastAct=Date.now();log('unlock','ورود');setTimeout(flush,80)}
  function linkDrop(){if(!(cfg&&cfg.lk))return;key=null;dek=null;unlocked=false;lockedNow=false;const o=document.getElementById('gnSecLock');if(o)o.remove();log('lock','خروج')}
  async function linkRecover(o){if(linkState()!=='lk')return false;let raw;
-  try{if(o.how==='admin'){if(!cfg.wa)throw new Error('نبود');raw=cfg.wp?await liteAdmRaw(o.code,cfg.wa):await unwrapKey((await kdf(String(o.code).trim(),unb64(cfg.as))).k,cfg.wa)}
+  try{if(o.how==='admin'){if(!cfg.wa)throw new Error('نبود');raw=cfg.wp?await liteAdmRaw(o.code,cfg.wa,cfg.wp===1):await unwrapKey((await kdf(String(o.code).trim(),unb64(cfg.as))).k,cfg.wa)}
    else{const rd=await kdf(normRC(o.code),unb64(cfg.rs));if(!same(rd.h,unb64(cfg.rh)))throw new Error('نبود');raw=await unwrapKey(rd.k,cfg.wr)}}
   catch(e){throw new Error(o.how==='admin'&&!cfg.wa?'کد مدیر هنگام ساخت حساب برای داده ثبت نشده است':'کد بازیابی یا کد مدیر با قفل داده سازگار نیست')}
   const s=rnd(16),d=await kdf(o.newPassword,s),rs=rnd(16),rd2=await kdf(normRC(o.newRecovery),rs);
@@ -9155,7 +9156,8 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 const GNA=(()=>{
  const enc=new TextEncoder(),ITER=210000,MIN_PW=7,ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
  /* hash of the owner's master (recovery) code — the code itself is NOT in the source */
- /*ADM_MASTER*/const MASTER={"s":"qVNjDyq4u7z+gE95wiuZOQ==","h":"ZuMhahB8BBGbmN8jl64YDir0ufPjnaQUEgjF8URx0LU=","i":600000};/*END_ADM_MASTER*/
+ /*ADM_MASTER*/const MASTER={"s":"ILeXwK0jwZHZ8by4uaKLRg==","h":"vCBA1Iq1NBcHgmiDnMaeZoSQQMb0NAiE6ZC/p4GtSl0=","i":600000};/*END_ADM_MASTER*/
+const MASTER_OLD2={"s":"qVNjDyq4u7z+gE95wiuZOQ==","h":"ZuMhahB8BBGbmN8jl64YDir0ufPjnaQUEgjF8URx0LU=","i":600000};
  const MASTER_OLD={"s":"y8cY8lB9m2EUJU0WsMULKg==","h":"zow9NRo3/u8tgnwFRkZA1jP6a8EqiF7ipdUDIOv9on0=","i":600000};
  const b64=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
  const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -9218,7 +9220,7 @@ const GNA=(()=>{
    if(i>0&&e.p!==list[i-1].h)return{ok:false,at:i};
    if((await sha(lnk(e.p,e))).slice(0,16)!==e.h)return{ok:false,at:i}}
   return{ok:true,at:-1}}
- return{MIN_PW,MASTER,MASTER_OLD,ITER,mkHash,chk,nrmUser,nrmCode,genRecovery,fmtRecovery,pwIssues,lockMs,newGuard,remain,onFail,onSuccess,newLim,limRemain,limFail,mkCaptcha,capOk,capNorm,append,verify,fa,en}})();
+ return{MIN_PW,MASTER,MASTER_OLD,MASTER_OLD2,ITER,mkHash,chk,nrmUser,nrmCode,genRecovery,fmtRecovery,pwIssues,lockMs,newGuard,remain,onFail,onSuccess,newLim,limRemain,limFail,mkCaptcha,capOk,capNorm,append,verify,fa,en}})();
 /*GNA-PURE-END*/
 /*GNL-START*/
 /* GNQR — تولید QR Code (حالت بایت، UTF-8) بدون کتابخانهٔ بیرونی. استفاده:
@@ -9380,7 +9382,8 @@ const GNL=(()=>{
  o.ok=()=>!!(o.st&&o.st.ok);
  o.name=()=>o.ok()?String(o.st.payload.n).replace(/\s+/g,' ').trim():'';
  o.exp=()=>o.ok()?jf(o.st.payload.e):'';
- o.msg=r=>r.reason==='nopub'?'کلید لایسنس در این نسخه قرار داده نشده است؛ مدیر باید کلید عمومی را در برنامه بگذارد.':(G.MSG[r.reason]||G.MSG.format);
+ o.fp='';try{if(LIC_PUB)G.fingerprint(LIC_PUB).then(f=>{o.fp=f})}catch(e){}
+ o.msg=r=>r.reason==='nopub'?'کلید لایسنس در این نسخه قرار داده نشده است؛ مدیر باید کلید عمومی را در برنامه بگذارد.':(G.MSG[r.reason]||G.MSG.format)+(r.reason==='sig'&&o.fp?' — اثرانگشت کلیدِ این برنامه: '+o.fp+'. اگر با «اثرانگشت» در تنظیمات برنامهٔ لایسنس یکی نیست، لایسنس با کلید دیگری (نصب یا پشتیبان دیگر) ساخته شده است.':'');
  /* ---- رابط ---- */
  const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let css=false;const addCss=()=>{if(css)return;css=true;const s=document.createElement('style');s.textContent='#gnlOv{position:fixed;inset:0;z-index:2147483200;background:rgba(10,15,20,.6);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:inherit}#gnlOv .sh{background:#fff;color:#222;width:100%;max-width:440px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 22px;box-sizing:border-box}#gnlOv h3{margin:0 0 6px;font-size:17px;color:#1f6f5c}#gnlOv h4{margin:14px 0 6px;font-size:14px}#gnlOv p{margin:4px 0 8px;font-size:13px;line-height:1.9;color:#556}#gnlOv .cd{font:700 20px ui-monospace,Menlo,monospace;direction:ltr;text-align:center;background:#e8f1ee;border-radius:12px;padding:10px;letter-spacing:2px;cursor:pointer}#gnlOv canvas{display:block;margin:8px auto;width:min(100%,220px);height:auto;image-rendering:pixelated;border:1px solid #dde;border-radius:8px}#gnlOv .r{display:flex;gap:8px;margin:6px 0}#gnlOv button{flex:1;min-height:44px;border:0;border-radius:12px;background:#1f6f5c;color:#fff;font:inherit;font-weight:700;cursor:pointer}#gnlOv button.g{background:#e8f1ee;color:#1f6f5c}#gnlOv textarea,#gnlOv input{width:100%;box-sizing:border-box;border:1.5px solid #cfe0db;border-radius:12px;padding:10px;font:inherit;direction:ltr;text-align:left}#gnlOv textarea{min-height:70px;font-size:12px}#gnlOv .m{padding:9px 11px;border-radius:10px;font-size:13px;margin:8px 0}#gnlOv .m.e{background:#fee2e2;color:#b91c1c}#gnlOv .m.o{background:#dcfce7;color:#15803d}#gnlOv .m.i{background:#e8f1ee;color:#1f6f5c}#gnlOv video{width:100%;border-radius:12px;background:#000;max-height:50vh}';document.head.appendChild(s)};
@@ -9477,23 +9480,22 @@ const GNL=(()=>{
  let preRec=null;
  function renderSetup(){
   brandMode='setup';stop();mark();
-  if(!preRec)preRec=GNA.genRecovery();const fcode=GNA.fmtRecovery(preRec);
-  card.innerHTML=brandH()+`<p class="gnh">برای اولین استفاده یک حساب مدیر بسازید. رمز عبور فقط به‌صورت هش روی همین دستگاه ذخیره می‌شود و همین رمز، لایه‌های ذخیره‌شده را هم رمزنگاری (AES-256) می‌کند.</p>`+licTop()+pwField('gnP','رمز عبور جدید (حداقل ۷؛ حرف بزرگ و کوچک، عدد، نماد)','new-password')+pwField('gnP2','تکرار رمز عبور','new-password')+fld('gnU','نام کاربری (حداقل ۳ کاراکتر)','text','autocomplete="username" '+licUserAttr())+`<p class="gnh" style="margin-top:12px"><b>کد بازیابی شما</b> — در صورت فراموشی رمز، تنها راه بازگشت به داده‌ی رمزنگاری‌شده است. روی کادر کد بزنید تا کپی شود؛ در صورت امکان فایل txt هم بگیرید.</p><div style="display:flex;gap:8px;align-items:center"><div class="gnc2" dir="ltr" id="gnRc" style="flex:1;margin:0">${E(fcode)}</div><button type="button" class="gnbtn g" id="gnCp" aria-label="کپی کد" title="کپی" style="width:56px;flex:none;font-size:22px;padding:0">📋</button><button type="button" class="gnbtn g" id="gnTx" aria-label="ذخیره به‌صورت txt" title="ذخیره به‌صورت txt" style="width:56px;flex:none;font-size:13px;font-weight:700;padding:0">TXT</button></div><div class="gnm" id="gnFm" style="display:none"></div>`+msgH()+`<label class="gnck"><input type="checkbox" id="gnSetCk"> کد بازیابی را کپی کردم</label><button type="button" class="gnbtn" id="gnGo" disabled>ساخت حساب</button>`;
-  wireEyes();licWire();$('gnSetCk').onchange=()=>{$('gnGo').disabled=!$('gnSetCk').checked};
-  recWire(fcode,{box:'gnRc',cp:'gnCp',tx:'gnTx',ck:'gnSetCk',msg:'gnFm'});
-  $('gnGo').onclick=doSetup;card.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='checkbox')doSetup()}}
+  card.innerHTML=brandH()+`<p class="gnh">برای اولین استفاده یک حساب مدیر بسازید. رمز عبور فقط به‌صورت هش روی همین دستگاه ذخیره می‌شود. همین رمز، لایه‌های ذخیره‌شده‌ی گوشی را هم رمزنگاری (AES-256) می‌کند.${window.GN_FIELD?'':' برای ساخت حساب، کد مدیر لازم است؛ آن را از مدیر سامانه بگیرید.'}</p>`+licTop()+fld('gnU','نام کاربری (حداقل ۳ کاراکتر)','text','autocomplete="username" '+licUserAttr())+pwField('gnP','رمز عبور (حداقل ۷؛ حرف بزرگ و کوچک، عدد، نماد)','new-password')+pwField('gnP2','تکرار رمز عبور','new-password')+msgH()+'<button type="button" class="gnbtn" id="gnGo">ساخت حساب</button>';
+  wireEyes();licWire();$('gnGo').onclick=doSetup;card.onkeydown=e=>{if(e.key==='Enter')doSetup()}}
  async function doSetup(){
-  if(busy)return;if(!window.GN_FIELD)await GNL.refresh();const lic=!window.GN_FIELD&&GNL.ok(),u=GNA.nrmUser(lic?GNL.name():$('gnU').value),p=$('gnP').value,p2=$('gnP2').value;lastU=u;if(!$('gnSetCk').checked){setMsg('ابتدا کد بازیابی را کپی کنید و تیک «کد بازیابی را کپی کردم» را بزنید.');return}
+  if(busy)return;if(!window.GN_FIELD)await GNL.refresh();const lic=!window.GN_FIELD&&GNL.ok(),u=GNA.nrmUser(lic?GNL.name():$('gnU').value),p=$('gnP').value,p2=$('gnP2').value;lastU=u;
   if(u.length<3){setMsg('نام کاربری باید حداقل ۳ کاراکتر باشد.');return renderSetup()}
   const is=GNA.pwIssues(p,u);if(is.length){setMsg(is.join(' '));return renderSetup()}
   if(p!==p2){setMsg('تکرار رمز عبور با رمز عبور یکی نیست.');return renderSetup()}
-  const ac=window.GN_LITE?'':(lic?'lic':($('gnAC')?$('gnAC').value.trim():''));if(!ac&&!window.GN_LITE){setMsg('کد مدیر را وارد کنید (برای بازیابی داده‌ی رمزنگاری‌شده).');return renderSetup()}
-  if(!window.GN_LITE&&!lic&&!await adminOk(ac)){setMsg(admMsg);return renderSetup()}
+  if(!window.GN_FIELD&&!lic){const ac0=($('gnAC')?$('gnAC').value:'').trim();
+   if(!ac0){setMsg('کد مدیر را وارد کنید؛ بدون آن ساخت حساب ممکن نیست.');return renderSetup()}
+   if(!(await adminOk(ac0))){setMsg(admMsg);return renderSetup()}}
+  const ac='lite-rsa';
   busy=true;$('gnGo').disabled=true;$('gnGo').textContent='در حال ساخت ...';
-  try{const rec=preRec||GNA.genRecovery(),ah={v:1,u,p:await GNA.mkHash(p),r:await GNA.mkHash(rec),cfg:{idle:30},t:Date.now()};
+  try{const rec=GNA.genRecovery(),ah={v:1,u,p:await GNA.mkHash(p),r:await GNA.mkHash(rec),cfg:{idle:30},t:Date.now()};
    await GNSEC.linkInit({password:p,recovery:rec,adminCode:ac});
    ls.set(K.auth,ah);ls.set(K.guard,GNA.newGuard());await log('setup','ساخت حساب مدیر',u);
-   busy=false;setMsg('');preRec=null;startSession(u,'setup')}
+   busy=false;setMsg('');showRecovery(rec,()=>startSession(u,'setup'))}
   catch(e){busy=false;setMsg('خطا در ساخت حساب: '+e.message);renderSetup()}}
   /* --- کد بازیابی: کپی با کلیک روی کادر، خروجی txt، اعلان و تیک «کپی کردم» --- */
  function recWire(code,P){
@@ -9610,7 +9612,7 @@ const GNL=(()=>{
   busy=true;$('gnSu').disabled=true;$('gnSu').textContent='در حال بررسی ...';
   try{
    const ri=await recInput(l);
-   const asMaster=(ri.file||window.GN_LITE)?false:(await GNA.chk(ri.raw,GNA.MASTER)||await GNA.chk(ri.raw,GNA.MASTER_OLD)),asUser=asMaster?false:await GNA.chk(ri.code,A.r);
+   const asMaster=(ri.file||window.GN_LITE)?false:(await GNA.chk(ri.raw,GNA.MASTER)||await GNA.chk(ri.raw,GNA.MASTER_OLD)||await GNA.chk(ri.raw,GNA.MASTER_OLD2)),asUser=asMaster?false:await GNA.chk(ri.code,A.r);
    if(!asMaster&&!asUser){ls.set(K.lim+'rec',GNA.limFail(l,Date.now()));await log('recover_fail','کد بازیابی نادرست (درخواست نمایش نام کاربری)');busy=false;setMsg('کد بازیابی درست نیست.');return renderRecover()}
    ls.set(K.lim+'rec',GNA.newLim());await log('recover_name','نمایش نام کاربری با کد بازیابی',A.u);
    busy=false;setMsg('نام کاربری شما: '+A.u,true);renderRecover()
@@ -9627,7 +9629,7 @@ const GNL=(()=>{
   busy=true;$('gnGo').disabled=true;$('gnGo').textContent='در حال بررسی ...';
   try{
    const ri=await recInput(l);
-   const asMaster=(ri.file||window.GN_LITE)?false:(await GNA.chk(ri.raw,GNA.MASTER)||await GNA.chk(ri.raw,GNA.MASTER_OLD)),asUser=asMaster?false:await GNA.chk(ri.code,A.r);   /* owner code: exact match (case + symbols) */
+   const asMaster=(ri.file||window.GN_LITE)?false:(await GNA.chk(ri.raw,GNA.MASTER)||await GNA.chk(ri.raw,GNA.MASTER_OLD)||await GNA.chk(ri.raw,GNA.MASTER_OLD2)),asUser=asMaster?false:await GNA.chk(ri.code,A.r);   /* owner code: exact match (case + symbols) */
    if(!asMaster&&!asUser){ls.set(K.lim+'rec',GNA.limFail(l,Date.now()));await log('recover_fail','کد بازیابی نادرست');busy=false;setMsg('کد بازیابی درست نیست.');return renderRecover()}
    const rec=GNA.genRecovery(),oldU=A.u;
    if(GNSEC.linkState()==='lk')await GNSEC.linkRecover({how:asMaster?'admin':'user',code:asMaster?ri.raw:ri.code,newPassword:p,newRecovery:rec});   /* اگر داده باز نشود، حساب تغییر نمی‌کند */
@@ -11024,6 +11026,7 @@ function layout(){const need=Math.abs(R)>.3||Math.abs(Rt)>.3||!!gest,w=wrap.clie
 const GN_NOLAB=u=>{if(typeof u!=='string')return null;let n=u;
  if(/google\.com\/vt\//.test(u))n=u.replace(/(lyrs=)y(?=&|$)/,'$1s');
  else if(/cartocdn\.com\//.test(u))n=u.replace(/(light|dark)_all/,'$1_nolabels').replace(/rastertiles\/voyager\//,'rastertiles/voyager_nolabels/');
+ else if(navigator.onLine!==false&&/tile\.openstreetmap\.org|World_Street_Map|opentopomap\.org|google\.com\/vt\/[^ ]*lyrs=[mpr]/.test(u))n='https://a.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png';
  return n!==u?n:null};
 const GN_BAKED=u=>typeof u==='string'&&(/tile\.openstreetmap\.org|World_Street_Map|opentopomap\.org|google\.com\/vt\/[^ ]*lyrs=[mpr]|cartocdn\.com\//.test(u));
 let lblOff=false,lblWarned=false;
@@ -11033,7 +11036,7 @@ function lblSwap(l,off){if(!(l instanceof L.TileLayer)||typeof l._url!=='string'
 function gnBaseLbl(Rv){const a=Math.abs(Rv),want=lblOff?a>6:a>=12;if(want===lblOff)return;lblOff=want;let sw=0,baked=0;
  map.eachLayer(l=>{if(!(l instanceof L.TileLayer))return;if(lblSwap(l,want))sw++;else if(want&&GN_BAKED(l._url))baked++});
  if(want&&!sw&&baked&&!lblWarned){lblWarned=true;toast('برچسب‌های این نقشه‌ی پایه داخل تصویر آن است و با چرخش نمی‌چرخند؛ برای نوشته‌های خوانا هنگام چرخش، «Google Hybrid» (برچسب خودکار حذف می‌شود)، ماهواره‌ی بدون برچسب یا Carto Light را انتخاب کنید',9000)}
- else if(want&&sw)toast('هنگام چرخش، برچسب‌های تصویر نقشه‌ی پایه حذف می‌شوند (برچسب‌های لایه‌ها خوانا می‌مانند)؛ با برگرداندن نقشه به شمال دوباره نمایش داده می‌شوند',5000)}
+ else if(want&&sw)toast('هنگام چرخش، نقشه‌ی پایه به نسخه‌ی بدون نوشته (Carto) تغییر می‌کند تا نوشته‌ها وارونه نشوند (برچسب‌های لایه‌های شما خوانا می‌مانند)؛ با برگشت به شمال، نقشه‌ی قبلی بازمی‌گردد',5000)}
 map.on('layeradd',e=>{const l=e.layer;if(l instanceof L.TileLayer&&typeof l._url==='string'){if(lblOff)lblSwap(l,true);else if(l._gnU0)lblSwap(l,false)}});
 window.gnBaseLblState=()=>({off:lblOff});
 function setRot(v){R=nrm(v);layout();if(exp)mapEl.style.transform='rotate('+R+'deg)';root.style.setProperty('--rot',R+'deg');if(needle)needle.style.transform='rotate('+R+'deg)';if(window.gnLabRefresh)gnLabRefresh();gnBaseLbl(R)}
@@ -11333,7 +11336,7 @@ window.__gnHold=navigator.onLine===false;
 const sheet=(id,title,msg,btns)=>{if(document.getElementById(id))return;const o=document.createElement('div');o.id=id;o.style.cssText='position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;direction:rtl';
  o.innerHTML='<div style="background:#fff;color:#222;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;text-align:center;font-family:inherit"><div style="font-size:19px;font-weight:700;margin-bottom:8px">'+title+'</div><div style="font-size:15px;line-height:2;color:#555;margin-bottom:16px">'+msg+'</div><div style="display:flex;gap:12px">'+btns.map((b,i)=>'<button type="button" data-i="'+i+'" style="flex:1;min-height:50px;border-radius:25px;font:inherit;font-size:16px;font-weight:700;'+(b.p?'border:0;background:#1b8f6f;color:#fff':'border:1.5px solid #1b8f6f;background:#fff;color:#1b8f6f')+'">'+b.t+'</button>').join('')+'</div></div>';
  document.documentElement.appendChild(o);o.querySelectorAll('button').forEach(x=>x.onclick=()=>{o.remove();btns[+x.dataset.i].f()})};
-const ask=()=>{if(!GN_ONLINE||navigator.onLine===false)return;
+const ask=()=>{if(!GN_ONLINE||navigator.onLine===false)return;window.__gnHold=false;try{mbAuto()}catch(e){}return;
  sheet('gnBackOn','اینترنت دوباره وصل شد','مایل به استفاده از نقشه‌های آنلاین هستید؟',[{t:'بله، آنلاین',p:1,f:()=>{window.__gnHold=false;try{mbAuto()}catch(e){}}},{t:'نه، آفلاین بمانم',f:()=>{try{localStorage.setItem('gn_net','off');sessionStorage.setItem('gn_net_keep','1')}catch(e){}location.reload()}}])};
 addEventListener('offline',()=>{window.__gnHold=true;try{mbAuto()}catch(e){}try{toast('اینترنت قطع شد؛ نقشه‌ی آفلاین (MBTiles) استفاده می‌شود',4500)}catch(e){}});
 addEventListener('online',()=>{if(window.__gnHold)setTimeout(ask,400)});
