@@ -6,7 +6,7 @@
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.10-r21';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.10-r22';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
 const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -11087,10 +11087,10 @@ function layout(){const need=Math.abs(R)>.3||Math.abs(Rt)>.3||!!gest,w=wrap.clie
  if(need&&(!exp||od!==d)){exp=true;od=d;s.inset='auto';s.left='50%';s.top='50%';s.width=d+'px';s.height=d+'px';s.marginLeft=s.marginTop=(-d/2)+'px';map.invalidateSize({animate:false});origins()}
  else if(!need&&exp){exp=false;od=0;s.inset='';s.left=s.top=s.width=s.height=s.marginLeft=s.marginTop=s.transform='';map.invalidateSize({animate:false})}}
 /* برچسب‌های داخل تصویر نقشه‌ی پایه (مثل Google Hybrid) با نقشه می‌چرخند و قابل برگرداندن نیستند؛ هنگام چرخش، نسخه‌ی بدون برچسب همان نقشه جایگزین می‌شود تا فقط برچسب‌های خود برنامه (که همیشه افقی‌اند) بماند */
+const GN_ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const GN_NOLAB=u=>{if(typeof u!=='string')return null;let n=u;
- if(/google\.com\/vt\//.test(u))n=u.replace(/(lyrs=)y(?=&|$)/,'$1s');
- else if(/cartocdn\.com\//.test(u))n=u.replace(/(light|dark)_all/,'$1_nolabels').replace(/rastertiles\/voyager\//,'rastertiles/voyager_nolabels/');
- else if(navigator.onLine!==false&&/tile\.openstreetmap\.org|World_Street_Map|opentopomap\.org|google\.com\/vt\/[^ ]*lyrs=[mpr]/.test(u))n='https://a.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png';
+ if(/google\.com\/vt\//.test(u)&&/lyrs=y(?=&|$)/.test(u))n=u.replace(/(lyrs=)y(?=&|$)/,'$1s');
+ else if(navigator.onLine!==false&&/tile\.openstreetmap\.org|World_Street_Map|opentopomap\.org|google\.com\/vt\/[^ ]*lyrs=[mpr]|cartocdn\.com\//.test(u))n=GN_ESRI;
  return n!==u?n:null};
 const GN_BAKED=u=>typeof u==='string'&&(/tile\.openstreetmap\.org|World_Street_Map|opentopomap\.org|google\.com\/vt\/[^ ]*lyrs=[mpr]|cartocdn\.com\//.test(u));
 let lblOff=false,lblWarned=false;
@@ -11100,7 +11100,7 @@ function lblSwap(l,off){if(!(l instanceof L.TileLayer)||typeof l._url!=='string'
 function gnBaseLbl(Rv){const a=Math.abs(Rv),want=lblOff?a>6:a>=12;if(want===lblOff)return;lblOff=want;let sw=0,baked=0;
  map.eachLayer(l=>{if(!(l instanceof L.TileLayer))return;if(lblSwap(l,want))sw++;else if(want&&GN_BAKED(l._url))baked++});
  if(want&&!sw&&baked&&!lblWarned){lblWarned=true;toast('برچسب‌های این نقشه‌ی پایه داخل تصویر آن است و با چرخش نمی‌چرخند؛ برای نوشته‌های خوانا هنگام چرخش، «Google Hybrid» (برچسب خودکار حذف می‌شود)، ماهواره‌ی بدون برچسب یا Carto Light را انتخاب کنید',9000)}
- else if(want&&sw)toast('هنگام چرخش، نقشه‌ی پایه به نسخه‌ی بدون نوشته (Carto) تغییر می‌کند تا نوشته‌ها وارونه نشوند (برچسب‌های لایه‌های شما خوانا می‌مانند)؛ با برگشت به شمال، نقشه‌ی قبلی بازمی‌گردد',5000)}
+ else if(want&&sw)toast('هنگام چرخش، نقشه‌ی پایه موقتاً به «ماهواره‌ی بدون نوشته» تغییر می‌کند تا نوشته‌ها وارونه نشوند (برچسب‌های لایه‌های شما خوانا می‌مانند)؛ با برگشت به شمال، نقشه‌ی قبلی بازمی‌گردد',5000)}
 map.on('layeradd',e=>{const l=e.layer;if(l instanceof L.TileLayer&&typeof l._url==='string'){if(lblOff)lblSwap(l,true);else if(l._gnU0)lblSwap(l,false)}});
 window.gnBaseLblState=()=>({off:lblOff});
 function setRot(v){R=nrm(v);layout();if(exp)mapEl.style.transform='rotate('+R+'deg)';root.style.setProperty('--rot',R+'deg');if(needle)needle.style.transform='rotate('+R+'deg)';if(window.gnLabRefresh)gnLabRefresh();gnBaseLbl(R)}
