@@ -6,7 +6,7 @@
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.10-r22';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.10-r23';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
 const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -102,7 +102,7 @@ button.pill{border:0;font:inherit;font-size:12px;color:var(--pri);font-weight:70
 .me{width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px rgba(26,115,232,.4)}
 /* route button = same round dark button as "my location" / layers */
 #rtBtn{display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
-.seg{display:flex;gap:4px;margin:4px 0}.seg button{flex:1;padding:9px 4px;border:1px solid var(--bd);background:#fff;border-radius:8px;font:inherit;font-size:13px;color:var(--fg)}.seg button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.seg button{flex:1;padding:9px 4px;border:1px solid var(--bd);background:#fff;border-radius:8px;font:inherit;font-size:13px;color:var(--fg)}.seg button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 .idg{border:1px solid var(--bd);border-radius:10px;margin:6px 0;background:#fff;overflow:hidden}.idg>summary{padding:9px 10px;font-weight:700;font-size:13px;cursor:pointer}
 .idrow{display:block;width:100%;text-align:right;padding:9px 10px;border:0;border-top:1px solid #e3e8e5;background:#fff;font:inherit;font-size:13px;color:var(--fg)}.idrow.sel{background:#fde3ef}.idrow small{color:#666}
 #scanSt{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);text-align:center;color:#fff;font-size:12px;direction:ltr}
@@ -976,6 +976,12 @@ html[data-theme=dark] #gnDelBox label.gdf input{background:#16201d;color:#e6f0ec
 #gnDelBox .gpi svg{width:32px;height:32px;stroke:#1a73e8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 html[data-theme=dark] #gnDelBox .gpi{background:#22344d}
 #gnDelBox .gex svg{stroke:#e0305a}
+
+/* v-lbl: جلوگیری از بریده‌شدن متن در فونت بزرگ سیستم/گوشی‌های کوچک */
+.seg button,.sheet .seg button{min-width:fit-content!important;white-space:nowrap;overflow-wrap:normal!important;word-break:keep-all!important;hyphens:none}
+.seg button span{overflow-wrap:normal!important}
+.sheet select,.row select,label select{max-width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis}
+.sheet label,.sheet .row>label{min-width:0}
 </style>
 <script>(function(){try{var i=new Image();i.onload=function(){document.documentElement.classList.add('gn-bgimg')};i.src='login-bg.jpg'}catch(e){}})();</script>
 
@@ -1096,7 +1102,7 @@ return new Promise(function(r){res=r})}})();
 
 <div id="sMark" class="sheet"><h3>ثبت عارضه جدید</h3>
 <div class="seg" id="mkType"><button data-t="pt" class="on">📍 نقطه</button><button data-t="ln">／ خط</button><button data-t="pg">⬠ چندضلعی</button></div>
-<div class="row" style="margin:6px 0 0"><label style="flex:1;font-size:13px">لایه‌ی مقصد (اختیاری)<select id="mkTgt" style="direction:rtl"><option value="">— بدون لایه (ستون‌های دلخواه) —</option></select></label></div>
+<div class="row" style="margin:6px 0 0"><label style="flex:1;font-size:13px">لایه‌ی مقصد (اختیاری)<select id="mkTgt" style="direction:rtl"><option value="">— بدون لایه —</option></select></label></div>
 <div id="mkWho" style="font-size:12px;color:#555;margin:3px 0"></div>
 <div id="mkHint" style="font-size:13px;margin:5px 0"></div>
 <div id="mkPickBar">
@@ -1720,7 +1726,10 @@ const BS_PRE=GN_ONLINE?BS_PRE0:{};
 let baseList=[],baseL={};
 const bsLS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 function bsLoad(){const a=bsLoad0();if(GN_ONLINE)return a;const r=a.filter(x=>!GN_PUBHOST.test(String(x.url||'').replace(/^[a-z]+:\/\/(\{s\}\.)?/i,'')));if(!r.some(x=>!x.overlay))r.unshift(JSON.parse(JSON.stringify(BLANK_BASE)));return r}
-function bsLoad0(){try{const a=JSON.parse(bsLS.get('webgis_bases'));if(Array.isArray(a)&&a.some(x=>x&&x.id&&x.url&&!x.overlay))return a.filter(x=>x&&x.id&&x.url&&x.name&&x.type!=='wms')}catch(e){}return JSON.parse(JSON.stringify(BASE_DEF))}
+const GN_LBL_OV=[{id:'ovgl',name:'برچسب‌ها (Google)',type:'xyz',url:'https://mt1.google.com/vt/lyrs=h&x={x}&y={y}&z={z}',maxZoom:20,overlay:true,lbl:true,on:false},
+ {id:'ovel',name:'مرزها و مکان‌ها (Esri)',type:'xyz',url:'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',maxZoom:19,overlay:true,lbl:true,on:false}];
+function bsSeedLbl(a){if(!GN_ONLINE||bsLS.get('webgis_lbl_seed')==='1')return a;GN_LBL_OV.forEach(x=>{if(!a.some(y=>y.id===x.id))a.push(JSON.parse(JSON.stringify(x)))});bsLS.set('webgis_lbl_seed','1');try{bsLS.set('webgis_bases',JSON.stringify(a))}catch(e){}return a}
+function bsLoad0(){try{const a=JSON.parse(bsLS.get('webgis_bases'));if(Array.isArray(a)&&a.some(x=>x&&x.id&&x.url&&!x.overlay))return bsSeedLbl(a.filter(x=>x&&x.id&&x.url&&x.name&&x.type!=='wms'))}catch(e){}return bsSeedLbl(JSON.parse(JSON.stringify(BASE_DEF)))}
 const bsSave=()=>bsLS.set('webgis_bases',JSON.stringify(baseList));
 function bsMake(d){
  let l;
@@ -1738,7 +1747,7 @@ function bsActivate(id){
  baseList.filter(x=>!x.overlay&&x.id!==id).forEach(x=>{if(map.hasLayer(baseL[x.id]))map.removeLayer(baseL[x.id])});
  if(!map.hasLayer(baseL[id]))map.addLayer(baseL[id]);bsLS.set('webgis_base_active',id)}
 map.on('baselayerchange',e=>{const id=Object.keys(baseL).find(k=>baseL[k]===e.layer);if(id){bsLS.set('webgis_base_active',id);bsRender()}});
-map.on('overlayadd overlayremove',e=>{const id=Object.keys(baseL).find(k=>baseL[k]===e.layer),d=baseList.find(x=>x.id===id);if(d){d.on=e.type==='overlayadd';bsSave();bsRender()}});
+map.on('overlayadd overlayremove',e=>{const id=Object.keys(baseL).find(k=>baseL[k]===e.layer),d=baseList.find(x=>x.id===id);if(d&&!window.__gnLblBusy){d.on=e.type==='overlayadd';bsSave();bsRender()}});
 async function bsDel(id){
  const d=baseList.find(x=>x.id===id);if(!d)return;
  if(!d.overlay&&baseList.filter(x=>!x.overlay).length<=1)return toast('حداقل یک نقشه پایه باید باقی بماند؛ ابتدا نقشه دیگری اضافه کنید',5000);
@@ -1878,8 +1887,14 @@ $('mbDel').onclick=async()=>{
  else mbAuto()})();
 
 
-function updNet(){const o=navigator.onLine;$('net').textContent=o?'آنلاین':'آفلاین';$('net').className='pill'+(o?'':' off')}
-addEventListener('online',updNet);addEventListener('offline',updNet);updNet();
+window.__gnNetBad=false;let _nErr=0;
+function updNet(){const o=navigator.onLine!==false&&!window.__gnNetBad&&GN_ONLINE;$('net').textContent=o?'آنلاین':'آفلاین';$('net').className='pill'+(o?'':' off')}
+addEventListener('online',()=>{window.__gnNetBad=false;_nErr=0;updNet()});addEventListener('offline',updNet);updNet();
+/* تشخیص واقعی اینترنت: وای‌فای/دیتای بدون اینترنت هم navigator.onLine را true نگه می‌دارد؛ خطای پیاپی دریافت تایل از سرور = آفلاین، یک تایل موفق = آنلاین */
+map.on('layeradd',e=>{const l=e.layer;if(!(l instanceof L.TileLayer)||l._gnNW)return;l._gnNW=1;
+ l.on('tileerror',ev=>{if(!/^https?:/i.test((ev.tile&&ev.tile.src)||''))return;if(++_nErr>=4&&!window.__gnNetBad){window.__gnNetBad=true;updNet()}});
+ l.on('tileload',ev=>{if(!/^https?:/i.test((ev.tile&&ev.tile.src)||''))return;_nErr=0;if(window.__gnNetBad){window.__gnNetBad=false;updNet()}})});
+setInterval(()=>{if(window.__gnNetBad&&navigator.onLine!==false){try{map.eachLayer(l=>{if(l instanceof L.TileLayer&&/^https?:/i.test(l._url||'')&&l.redraw)l.redraw()})}catch(e){}}},20000);
 
 function fmtPt(lat,lon){
  if($('fmt').value==='utm'){const u=UTM.fwd(lat,lon);return `E ${u.E.toFixed(0)}  N ${u.N.toFixed(0)}  (39N)`}
@@ -4854,7 +4869,7 @@ function mkTgtSync(){const free=$('mkFree'),box=$('mkSchema');if(!free||!box)ret
  const key=T.id+'|'+mkType+'|'+idPrefix()+'|'+(mkAllFeats(T).length);
  if(key!==mkSchKey){mkSchKey=key;mkSchemaRender(T)}}
 function mkTgtFill(){const e=$('mkTgt');if(!e)return;const cur=e.value,L=mkEligible(mkType);
- e.innerHTML='<option value="">— بدون لایه (ستون‌های دلخواه) —</option>'+L.map(l=>'<option value="'+l.id+'">'+esc(l.name)+'</option>').join('');
+ e.innerHTML='<option value="">— بدون لایه —</option>'+L.map(l=>'<option value="'+l.id+'">'+esc(l.name)+'</option>').join('');
  if(L.some(l=>String(l.id)===cur))e.value=cur;else mkSchKey='';mkTgtSync()}
 async function mkSaveTarget(kind,lat,lon){
  const T=mkTgtLayer();if(!T)return;
@@ -11087,22 +11102,19 @@ function layout(){const need=Math.abs(R)>.3||Math.abs(Rt)>.3||!!gest,w=wrap.clie
  if(need&&(!exp||od!==d)){exp=true;od=d;s.inset='auto';s.left='50%';s.top='50%';s.width=d+'px';s.height=d+'px';s.marginLeft=s.marginTop=(-d/2)+'px';map.invalidateSize({animate:false});origins()}
  else if(!need&&exp){exp=false;od=0;s.inset='';s.left=s.top=s.width=s.height=s.marginLeft=s.marginTop=s.transform='';map.invalidateSize({animate:false})}}
 /* برچسب‌های داخل تصویر نقشه‌ی پایه (مثل Google Hybrid) با نقشه می‌چرخند و قابل برگرداندن نیستند؛ هنگام چرخش، نسخه‌ی بدون برچسب همان نقشه جایگزین می‌شود تا فقط برچسب‌های خود برنامه (که همیشه افقی‌اند) بماند */
-const GN_ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-const GN_NOLAB=u=>{if(typeof u!=='string')return null;let n=u;
- if(/google\.com\/vt\//.test(u)&&/lyrs=y(?=&|$)/.test(u))n=u.replace(/(lyrs=)y(?=&|$)/,'$1s');
- else if(navigator.onLine!==false&&/tile\.openstreetmap\.org|World_Street_Map|opentopomap\.org|google\.com\/vt\/[^ ]*lyrs=[mpr]|cartocdn\.com\//.test(u))n=GN_ESRI;
- return n!==u?n:null};
-const GN_BAKED=u=>typeof u==='string'&&(/tile\.openstreetmap\.org|World_Street_Map|opentopomap\.org|google\.com\/vt\/[^ ]*lyrs=[mpr]|cartocdn\.com\//.test(u));
-let lblOff=false,lblWarned=false;
+const GN_NOLAB=u=>{if(typeof u!=='string')return null;if(/google\.com\/vt\//.test(u)&&/lyrs=y(?=&|$)/.test(u))return u.replace(/(lyrs=)y(?=&|$)/,'$1s');return null};
+let lblOff=false,lblHid=[];
 function lblSwap(l,off){if(!(l instanceof L.TileLayer)||typeof l._url!=='string')return false;
  if(off){const nu=GN_NOLAB(l._gnU0||l._url);if(nu&&!l._gnU0){l._gnU0=l._url;l.setUrl(nu);return true}return !!l._gnU0}
  if(l._gnU0){const o=l._gnU0;delete l._gnU0;l.setUrl(o)}return false}
-function gnBaseLbl(Rv){const a=Math.abs(Rv),want=lblOff?a>6:a>=12;if(want===lblOff)return;lblOff=want;let sw=0,baked=0;
- map.eachLayer(l=>{if(!(l instanceof L.TileLayer))return;if(lblSwap(l,want))sw++;else if(want&&GN_BAKED(l._url))baked++});
- if(want&&!sw&&baked&&!lblWarned){lblWarned=true;toast('برچسب‌های این نقشه‌ی پایه داخل تصویر آن است و با چرخش نمی‌چرخند؛ برای نوشته‌های خوانا هنگام چرخش، «Google Hybrid» (برچسب خودکار حذف می‌شود)، ماهواره‌ی بدون برچسب یا Carto Light را انتخاب کنید',9000)}
- else if(want&&sw)toast('هنگام چرخش، نقشه‌ی پایه موقتاً به «ماهواره‌ی بدون نوشته» تغییر می‌کند تا نوشته‌ها وارونه نشوند (برچسب‌های لایه‌های شما خوانا می‌مانند)؛ با برگشت به شمال، نقشه‌ی قبلی بازمی‌گردد',5000)}
+/* برچسب‌های تصویری (لایهٔ «فقط برچسب» و برچسب داخل نقشه‌ی پایه) با نقشه می‌چرخند؛ تا ۹۰ درجه خوانا هستند و بالاتر از آن موقتاً خاموش می‌شوند */
+function gnBaseLbl(Rv){const a=Math.abs(Rv),want=lblOff?a>85:a>90;if(want===lblOff)return;lblOff=want;window.__gnLblBusy=true;
+ try{if(want){lblHid=[];(typeof baseList!=='undefined'?baseList:[]).filter(d=>d.overlay&&d.lbl).forEach(d=>{const l=baseL[d.id];if(l&&map.hasLayer(l)){lblHid.push(l);map.removeLayer(l)}});
+  map.eachLayer(l=>{lblSwap(l,true)});
+  if(lblHid.length)toast('برچسب‌های تصویری بالاتر از ۹۰ درجه موقتاً خاموش شد (وارونه نشوند)؛ با برگشت زیر ۹۰ درجه روشن می‌شود',4500)}
+ else{lblHid.forEach(l=>{try{map.addLayer(l)}catch(e){}});lblHid=[];map.eachLayer(l=>lblSwap(l,false))}}finally{window.__gnLblBusy=false}}
 map.on('layeradd',e=>{const l=e.layer;if(l instanceof L.TileLayer&&typeof l._url==='string'){if(lblOff)lblSwap(l,true);else if(l._gnU0)lblSwap(l,false)}});
-window.gnBaseLblState=()=>({off:lblOff});
+window.gnBaseLblState=()=>({off:lblOff,hid:lblHid.length});
 function setRot(v){R=nrm(v);layout();if(exp)mapEl.style.transform='rotate('+R+'deg)';root.style.setProperty('--rot',R+'deg');if(needle)needle.style.transform='rotate('+R+'deg)';if(window.gnLabRefresh)gnLabRefresh();gnBaseLbl(R)}
 function tick(){raf=0;const d=nrm(Rt-R);if(Math.abs(d)>.15){setRot(R+d*.2);raf=requestAnimationFrame(tick)}else if(R!==Rt){setRot(Rt)}}
 const kick=()=>{if(!raf)raf=requestAnimationFrame(tick)};
