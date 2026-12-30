@@ -6,7 +6,7 @@
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.10-r17';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.10-r21';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
 const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -9361,13 +9361,56 @@ const GNLIC=(()=>{
  const MSG={format:'بستهٔ فعال‌سازی معتبر نیست.',pin:'PIN نادرست است یا وارد نشده است.',sig:'امضای بسته معتبر نیست (بسته دستکاری شده یا از مدیر دیگری است).',app:'این بسته برای برنامهٔ دیگری صادر شده است.',dev:'این بسته برای دستگاه دیگری صادر شده است.',exp:'مهلت این بسته تمام شده است.',ok:'بستهٔ فعال‌سازی معتبر است.'};
  /* اثر انگشت کلید عمومی (برای مقایسهٔ چشمی) */
  async function fingerprint(pub){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(pub.x+'.'+pub.y)));return Array.from(h.slice(0,8)).map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase().replace(/(.{4})/g,'$1-').slice(0,-1)}
- return{b64u,ub,rnd,randCode,newDevCode,normDev,today,issue,extract,needsPin,open,MSG,fingerprint,AL};
+ /* ---- بستهٔ کلیدها (امضاشده با «کلید ریشه») ----
+    GNK1.<payload>.<امضا>   payload: {t:'GNK',v:1,seq,iat,keys:[{x,y}…]}
+    برنامه فقط بسته‌ای را می‌پذیرد که با کلید ریشهٔ خودش امضا شده باشد و seq آن از بستهٔ فعلی کمتر نباشد. */
+ const extractK=t=>{const m=String(t||'').match(/GNK1\.[A-Za-z0-9_\-.]+/);return m?m[0].replace(/\.+$/,''):''};
+ const cleanKey=j=>({kty:'EC',crv:'P-256',x:j.x,y:j.y});
+ const okKey=j=>!!j&&j.kty==='EC'&&j.crv==='P-256'&&typeof j.x==='string'&&typeof j.y==='string'&&!j.d&&j.x.length<=64&&j.y.length<=64;
+ async function signKeys(rootPriv,keys,seq){
+  const ks=keys.filter(okKey).map(k=>({x:k.x,y:k.y}));if(!ks.length)throw new Error('کلیدی برای بسته نیست');
+  const p={t:'GNK',v:1,seq:seq|0,iat:today(),keys:ks.slice(0,8)};const pb=te.encode(JSON.stringify(p));
+  const sg=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},rootPriv,pb));return{token:'GNK1.'+b64u(pb)+'.'+b64u(sg),payload:p}}
+ /* خروجی: {ok,reason,payload,tok}  reason ∈ format|noroot|sig|old|empty|ok */
+ async function openKeys(text,rootPub,minSeq){
+  const tok=extractK(text);if(!tok)return{ok:false,reason:'format'};
+  if(!okKey(rootPub))return{ok:false,reason:'noroot'};
+  try{const m=/^GNK1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(tok);if(!m)return{ok:false,reason:'format'};
+   const pb=ub(m[1]),sg=ub(m[2]);if(sg.length!==64||pb.length>4000)return{ok:false,reason:'format'};
+   const key=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:rootPub.x,y:rootPub.y,ext:true},{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+   if(!(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,sg,pb)))return{ok:false,reason:'sig'};
+   const p=JSON.parse(td.decode(pb));if(p.t!=='GNK'||p.v!==1||!Array.isArray(p.keys)||typeof p.seq!=='number')return{ok:false,reason:'format'};
+   const ks=p.keys.map(k=>k&&{kty:'EC',crv:'P-256',x:k.x,y:k.y}).filter(okKey).slice(0,8).map(cleanKey);if(!ks.length)return{ok:false,reason:'empty'};
+   if(minSeq&&p.seq<minSeq)return{ok:false,reason:'old',payload:p};
+   return{ok:true,reason:'ok',payload:Object.assign({},p,{keys:ks}),tok}}catch(e){return{ok:false,reason:'format'}}}
+ const MSGK={format:'فایل/متن کلید معتبر نیست.',noroot:'کلید ریشه در این برنامه تعیین نشده است؛ فایل license-root.json را در بستهٔ برنامه بگذارید.',sig:'⛔ مغایرت کلید: این بسته با کلید ریشهٔ این برنامه امضا نشده است (کلید دیگر یا دستکاری‌شده) و رد شد.',old:'این بستهٔ کلید قدیمی‌تر از بستهٔ فعلی برنامه است و رد شد.',empty:'بسته کلیدی ندارد.'};
+ return{b64u,ub,rnd,randCode,newDevCode,normDev,today,issue,extract,needsPin,open,MSG,fingerprint,AL,extractK,okKey,cleanKey,signKeys,openKeys,MSGK};
 })();
 
 
 const GNL=(()=>{
  const G=GNLIC,APP=window.GN_LITE?'L':'A',te=new TextEncoder();
- /*LIC_PUB*/const LIC_PUB={"kty":"EC","crv":"P-256","x":"sWcNAuoe9aQ0Ip3kcxWCXO-KyNaaUHF5xwY6omU5LfY","y":"RlYI0-I1whHSBRN2FvVdf8uQHfwGkO16D0NwigznRss"};/*END_LIC_PUB*/
+ /*LIC_PUB*/const LIC_EMB={"kty":"EC","crv":"P-256","x":"sWcNAuoe9aQ0Ip3kcxWCXO-KyNaaUHF5xwY6omU5LfY","y":"RlYI0-I1whHSBRN2FvVdf8uQHfwGkO16D0NwigznRss"};/*END_LIC_PUB*/
+ /*LIC_ROOT*/const ROOT_EMB=null;/*END_LIC_ROOT*/
+ /* کلید ریشه (یک‌بار برای همیشه) کلیدهای مجاز لایسنس را امضا می‌کند؛ برنامه فقط «بستهٔ کلید» امضاشده با ریشه را می‌پذیرد */
+ const KBK='gn_lickb',RTK='gn_licroot',URK='gn_lickurl';
+ const ls={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+ const jp=s=>{try{return JSON.parse(s)}catch(e){return null}};
+ let ROOT=null,defUrl='',rootSrc='',rootFp='',KEYS=LIC_EMB?[LIC_EMB]:[],LIC_PUB=KEYS[0]||null,KB=null,pubSrc=LIC_EMB?'emb':'';
+ const setKeys=k=>{KEYS=k;LIC_PUB=k[0]||null};
+ const initRoot=fj=>{if(fj&&typeof fj.url==='string'&&/^https:\/\/\S+$/i.test(fj.url))defUrl=fj.url;if(G.okKey(ROOT_EMB)){ROOT=G.cleanKey(ROOT_EMB);rootSrc='emb';return}
+  const pn=jp(ls.g(RTK));if(G.okKey(pn)){ROOT=G.cleanKey(pn);rootSrc='pinned';return}
+  if(G.okKey(fj)){ROOT=G.cleanKey(fj);rootSrc='file';ls.s(RTK,JSON.stringify(ROOT))}};
+ const kbSet=r=>{KB={seq:r.payload.seq,keys:r.payload.keys,tok:r.tok};setKeys(KB.keys);pubSrc='kb';ls.s(KBK,JSON.stringify({tok:r.tok}))};
+ const kbAccept=async text=>{if(!ROOT)return{ok:false,reason:'noroot'};const r=await G.openKeys(text,ROOT,KB?KB.seq:0);if(r.ok)kbSet(r);return r};
+ const fetchT=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('http');return r.text()};
+ const pubReady=(async()=>{let fj=null;try{fj=jp(await fetchT('license-root.json'))}catch(e){}
+  initRoot(fj);
+  if(ROOT){try{rootFp=await G.fingerprint(ROOT)}catch(e){}
+   const s=jp(ls.g(KBK));if(s&&s.tok){const r=await G.openKeys(s.tok,ROOT,0);if(r.ok){KB={seq:r.payload.seq,keys:r.payload.keys,tok:r.tok};setKeys(KB.keys);pubSrc='kb'}}
+   try{await kbAccept(await fetchT('license-keys.gnk'))}catch(e){}
+   const u=ls.g(URK)||defUrl;if(u&&navigator.onLine!==false){try{await kbAccept(await fetchT(u))}catch(e){}}}})();
+ const openAny=async(tok,pin)=>{let last={ok:false,reason:'nopub'};for(const k of KEYS){last=await G.open(tok,pin,k,{app:APP,dev:dev()});if(last.ok||last.reason!=='sig')return last}return last};
  const LSK='gn_lic_'+APP,DVK='gn_dev_'+APP;
  const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
  const dev=()=>{let d=G.normDev(get(DVK));if(!d){d=G.newDevCode();set(DVK,d)}return d};
@@ -9377,13 +9420,17 @@ const GNL=(()=>{
  function g2j(gy,gm,gd){const gdm=[0,31,59,90,120,151,181,212,243,273,304,334];let jy=gy<=1600?0:979;gy-=gy<=1600?621:1600;const gy2=gm>2?gy+1:gy;let days=365*gy+Math.floor((gy2+3)/4)-Math.floor((gy2+99)/100)+Math.floor((gy2+399)/400)-80+gd+gdm[gm-1];jy+=33*Math.floor(days/12053);days%=12053;jy+=4*Math.floor(days/1461);days%=1461;if(days>365){jy+=Math.floor((days-1)/365);days=(days-1)%365}return[jy,days<186?1+Math.floor(days/31):7+Math.floor((days-186)/30),1+(days<186?days%31:(days-186)%30)]}
  const jf=day=>{if(!day)return'بدون انقضا';const d=new Date(day*86400000),j=g2j(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());return fa(j[0]+'/'+String(j[1]).padStart(2,'0')+'/'+String(j[2]).padStart(2,'0'))};
  const o={st:undefined,APP,dev,jf,pend:()=>pend,clearPend:()=>{pend=''}};
- o.refresh=async()=>{if(!LIC_PUB){o.st={ok:false,reason:'nopub'};return o.st}const tok=get(LSK);if(!tok){o.st={ok:false,reason:'none'};return o.st}try{o.st=await G.open(tok,'',LIC_PUB,{app:APP,dev:dev()})}catch(e){o.st={ok:false,reason:'format'}}return o.st};
- o.accept=async(text,pin)=>{if(!LIC_PUB)return{ok:false,reason:'nopub'};const r=await G.open(text,pin,LIC_PUB,{app:APP,dev:dev()});if(r.ok){set(LSK,r.tok);o.st=r}return r};
+ o.refresh=async()=>{await pubReady;if(!LIC_PUB){o.st={ok:false,reason:'nopub'};return o.st}const tok=get(LSK);if(!tok){o.st={ok:false,reason:'none'};return o.st}try{o.st=await openAny(tok,'')}catch(e){o.st={ok:false,reason:'format'}}return o.st};
+ o.accept=async(text,pin)=>{await pubReady;if(!LIC_PUB)return{ok:false,reason:'nopub'};const r=await openAny(text,pin);if(r.ok){set(LSK,r.tok);o.st=r}return r};
  o.ok=()=>!!(o.st&&o.st.ok);
  o.name=()=>o.ok()?String(o.st.payload.n).replace(/\s+/g,' ').trim():'';
  o.exp=()=>o.ok()?jf(o.st.payload.e):'';
- o.fp='';try{if(LIC_PUB)G.fingerprint(LIC_PUB).then(f=>{o.fp=f})}catch(e){}
- o.msg=r=>r.reason==='nopub'?'کلید لایسنس در این نسخه قرار داده نشده است؛ مدیر باید کلید عمومی را در برنامه بگذارد.':(G.MSG[r.reason]||G.MSG.format)+(r.reason==='sig'&&o.fp?' — اثرانگشت کلیدِ این برنامه: '+o.fp+'. اگر با «اثرانگشت» در تنظیمات برنامهٔ لایسنس یکی نیست، لایسنس با کلید دیگری (نصب یا پشتیبان دیگر) ساخته شده است.':'');
+ o.kb={status:()=>({hasRoot:!!ROOT,rootFp,src:pubSrc,seq:KB?KB.seq:0,url:ls.g(URK)||''}),
+  import:async text=>{await pubReady;const r=await kbAccept(text);if(r.ok)await o.refresh();return r},
+  fetchUrl:async u=>{await pubReady;u=String(u||'').trim();if(!/^https:\/\//i.test(u))return{ok:false,reason:'url'};let tx;try{tx=await fetchT(u)}catch(e){return{ok:false,reason:'net'}}const r=await kbAccept(tx);if(r.ok){ls.s(URK,u);await o.refresh()}return r},
+  setUrl:u=>ls.s(URK,String(u||'').trim()),msg:r=>r.reason==='url'?'آدرس باید با https:// شروع شود.':r.reason==='net'?'دریافت ممکن نشد (اینترنت یا آدرس را بررسی کنید).':(G.MSGK[r.reason]||G.MSGK.format)};
+ o.fp='';pubReady.then(async()=>{try{const f=[];for(const k of KEYS)f.push(await G.fingerprint(k));o.fp=f.join(' ، ')}catch(e){}})
+ o.msg=r=>r.reason==='nopub'?'کلید لایسنس در این نسخه قرار داده نشده است؛ مدیر باید کلید عمومی را در برنامه بگذارد.':(G.MSG[r.reason]||G.MSG.format)+(r.reason==='sig'?' — اگر کلید لایسنس عوض شده، در همین پنجره بخش «به‌روزرسانی کلید لایسنس» را باز کنید.':'');
  /* ---- رابط ---- */
  const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let css=false;const addCss=()=>{if(css)return;css=true;const s=document.createElement('style');s.textContent='#gnlOv{position:fixed;inset:0;z-index:2147483200;background:rgba(10,15,20,.6);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:inherit}#gnlOv .sh{background:#fff;color:#222;width:100%;max-width:440px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px 22px;box-sizing:border-box}#gnlOv h3{margin:0 0 6px;font-size:17px;color:#1f6f5c}#gnlOv h4{margin:14px 0 6px;font-size:14px}#gnlOv p{margin:4px 0 8px;font-size:13px;line-height:1.9;color:#556}#gnlOv .cd{font:700 20px ui-monospace,Menlo,monospace;direction:ltr;text-align:center;background:#e8f1ee;border-radius:12px;padding:10px;letter-spacing:2px;cursor:pointer}#gnlOv canvas{display:block;margin:8px auto;width:min(100%,220px);height:auto;image-rendering:pixelated;border:1px solid #dde;border-radius:8px}#gnlOv .r{display:flex;gap:8px;margin:6px 0}#gnlOv button{flex:1;min-height:44px;border:0;border-radius:12px;background:#1f6f5c;color:#fff;font:inherit;font-weight:700;cursor:pointer}#gnlOv button.g{background:#e8f1ee;color:#1f6f5c}#gnlOv textarea,#gnlOv input{width:100%;box-sizing:border-box;border:1.5px solid #cfe0db;border-radius:12px;padding:10px;font:inherit;direction:ltr;text-align:left}#gnlOv textarea{min-height:70px;font-size:12px}#gnlOv .m{padding:9px 11px;border-radius:10px;font-size:13px;margin:8px 0}#gnlOv .m.e{background:#fee2e2;color:#b91c1c}#gnlOv .m.o{background:#dcfce7;color:#15803d}#gnlOv .m.i{background:#e8f1ee;color:#1f6f5c}#gnlOv video{width:100%;border-radius:12px;background:#000;max-height:50vh}';document.head.appendChild(s)};
@@ -9393,11 +9440,11 @@ const GNL=(()=>{
  o.show=(onDone,prefill)=>{
   addCss();const old=document.getElementById('gnlOv');if(old)old.remove();
   const ov=document.createElement('div');ov.id='gnlOv';const code=dev();
-  ov.innerHTML='<div class="sh"><h3>فعال‌سازی ساخت حساب</h3><p>برای ساخت حساب به «بستهٔ فعال‌سازی» از مدیر سامانه نیاز دارید. این بسته فقط روی همین دستگاه کار می‌کند.</p>'
+  ov.innerHTML='<div class="sh"><h3>فعال‌سازی ساخت حساب</h3><div id="gnlVid" style="display:none"><video id="gnlV" playsinline muted style="width:100%;max-height:58vh;object-fit:cover;border-radius:14px;background:#000"></video><div class="r" style="margin-top:6px"><button class="g" id="gnlSt">توقف اسکن</button></div></div><p>برای ساخت حساب به «بستهٔ فعال‌سازی» از مدیر سامانه نیاز دارید. این بسته فقط روی همین دستگاه کار می‌کند.</p>'
    +'<h4>۱) کد دستگاه را به مدیر بدهید</h4><div class="cd" id="gnlCd" title="برای کپی بزنید">'+E(code)+'</div><canvas id="gnlQr"></canvas><div class="r"><button class="g" id="gnlCp">کپی کد</button><button class="g" id="gnlSh">ارسال کد…</button></div>'
    +'<h4>۲) بستهٔ فعال‌سازی را وارد کنید</h4><div class="r"><button id="gnlSc">اسکن QR</button><button class="g" id="gnlFl">انتخاب فایل</button></div><input type="file" id="gnlFi" accept=".gnlic,.txt,text/plain" style="display:none">'
    +'<textarea id="gnlTx" placeholder="یا لینک / متن بسته را اینجا بچسبانید" spellcheck="false"></textarea><div id="gnlPw" style="display:none;margin-top:6px"><input id="gnlPin" inputmode="numeric" maxlength="6" placeholder="PIN ۶ رقمی" autocomplete="off"></div>'
-   +'<div id="gnlVid" style="display:none"><video id="gnlV" playsinline muted></video></div><div id="gnlM"></div><div class="r"><button id="gnlGo">تأیید بسته</button><button class="g" id="gnlX">بستن</button></div></div>';
+   +'<details id="gnkD" style="margin-top:12px"><summary style="font-size:13px;color:#1f6f5c;cursor:pointer">به‌روزرسانی کلید لایسنس</summary><div id="gnkSt" style="font-size:12px;line-height:1.9;color:#556;margin:6px 0"></div><p>اگر مدیر کلید لایسنس را عوض کرد، «بستهٔ کلید» (license-keys.gnk) را اینجا وارد کنید. فقط بسته‌ای پذیرفته می‌شود که با کلید ریشهٔ برنامه امضا شده باشد؛ غیر از آن رد می‌شود.</p><div class="r"><button class="g" id="gnkFl">انتخاب فایل</button></div><input type="file" id="gnkFi" accept=".gnk,.txt,text/plain" style="display:none"><textarea id="gnkTx" placeholder="یا متن بستهٔ کلید (GNK1…)" spellcheck="false"></textarea><div class="r"><button id="gnkGo">تأیید بستهٔ کلید</button></div><input id="gnkUrl" dir="ltr" placeholder="https://…/license-keys.gnk (اختیاری)" style="margin-top:6px"><div class="r"><button class="g" id="gnkDl">دریافت از اینترنت و به‌خاطر سپردن آدرس</button></div><div id="gnkM"></div></details>'+'<div id="gnlM"></div><div class="r"><button id="gnlGo">تأیید بسته</button><button class="g" id="gnlX">بستن</button></div></div>';
   (document.getElementById('gnGate')||document.body).appendChild(ov);const q=s=>ov.querySelector(s);
   try{GNQR.draw(q('#gnlQr'),'GNDEV:'+code,{ecc:'M',scale:5,quiet:3})}catch(e){q('#gnlQr').remove()}
   const say=(t,c)=>{q('#gnlM').innerHTML=t?'<div class="m '+c+'">'+E(t)+'</div>':''};
@@ -9410,12 +9457,21 @@ const GNL=(()=>{
   const apply=async()=>{const txt=q('#gnlTx').value,tok=G.extract(txt);if(!tok)return say('بستهٔ معتبر پیدا نشد. لینک یا فایل .gnlic را وارد کنید.','e');
    if(G.needsPin(tok)){q('#gnlPw').style.display='block';if(!q('#gnlPin').value.trim()){q('#gnlPin').focus();return say('این بسته با PIN قفل است؛ PIN را وارد کنید.','i')}}
    say('در حال بررسی…','i');const r=await o.accept(txt,q('#gnlPin').value.trim());
-   if(r.ok){say('✅ لایسنس پذیرفته شد: '+o.name(),'o');o.clearPend();setTimeout(()=>{close();if(onDone)onDone()},900)}else{if(r.reason==='pin')q('#gnlPw').style.display='block';say(o.msg(r),'e')}};
+   if(r.ok){say('✅ لایسنس پذیرفته شد: '+o.name(),'o');o.clearPend();setTimeout(()=>{close();if(onDone)onDone()},900)}else{if(r.reason==='pin')q('#gnlPw').style.display='block';say(o.msg(r),'e');if(r.reason==='sig'){q('#gnkD').open=true;kst()}}};
+  const kst=()=>{const s=o.kb.status();q('#gnkSt').innerHTML='کلید ریشه: '+(s.hasRoot?'<b dir="ltr">'+E(s.rootFp||'…')+'</b>':'<b>تعیین نشده</b>')+'<br>کلید(های) فعلی: <b dir="ltr">'+E(o.fp||'—')+'</b>'+(s.seq?'<br>شمارهٔ بستهٔ کلید: '+s.seq:'')+(s.url?'<br>آدرس ذخیره‌شده: <span dir="ltr">'+E(s.url)+'</span>':'')};
+  const ksay=(t2,c)=>{q('#gnkM').innerHTML=t2?'<div class="m '+c+'">'+E(t2)+'</div>':''};
+  q('#gnkD').addEventListener('toggle',()=>{if(q('#gnkD').open)kst()});
+  const kdone=r=>{if(r.ok){ksay('✅ کلید لایسنس به‌روز شد.','o');kst();if(o.ok())say('✅ لایسنس معتبر است — '+o.name(),'o')}else ksay(o.kb.msg(r),'e')};
+  q('#gnkGo').onclick=async()=>{const tx=q('#gnkTx').value;if(!tx.trim())return ksay('متن بستهٔ کلید را وارد کنید.','e');ksay('در حال بررسی…','i');kdone(await o.kb.import(tx))};
+  q('#gnkFl').onclick=()=>{q('#gnkFi').value='';q('#gnkFi').click()};
+  q('#gnkFi').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>20000)return ksay('حجم فایل نامعمول است.','e');q('#gnkTx').value=await f.text();q('#gnkGo').click()};
+  q('#gnkDl').onclick=async()=>{ksay('در حال دریافت…','i');kdone(await o.kb.fetchUrl(q('#gnkUrl').value))};
+  q('#gnkUrl').value=o.kb.status().url;
   q('#gnlGo').onclick=apply;
   q('#gnlFl').onclick=()=>{q('#gnlFi').value='';q('#gnlFi').click()};
   q('#gnlFi').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>60000)return say('حجم فایل نامعمول است.','e');q('#gnlTx').value=await f.text();apply()};
   q('#gnlSc').onclick=async()=>{say('','');try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}catch(e){return say('دسترسی به دوربین ممکن نشد؛ مجوز دوربین را بدهید یا فایل/لینک را وارد کنید.','e')}
-   const v=q('#gnlV');q('#gnlVid').style.display='block';v.srcObject=stream;await v.play().catch(()=>{});const cv=document.createElement('canvas');let busy=false;
+   const v=q('#gnlV');q('#gnlVid').style.display='block';q('.sh').scrollTop=0;setTimeout(()=>{try{q('#gnlVid').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}},50);q('#gnlSt').onclick=stop;v.srcObject=stream;await v.play().catch(()=>{});const cv=document.createElement('canvas');let busy=false;
    tm=setInterval(async()=>{if(busy||!v.videoWidth)return;busy=true;const s=Math.min(1,900/v.videoWidth);cv.width=Math.round(v.videoWidth*s);cv.height=Math.round(v.videoHeight*s);cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);const t=await decodeCv(cv);busy=false;
     if(t){if(G.extract(t)){stop();q('#gnlTx').value=t;apply()}else say('این QR بستهٔ فعال‌سازی ژئونگار نیست.','e')}},300)};
   if(prefill){q('#gnlTx').value=prefill;apply()}
@@ -9423,6 +9479,10 @@ const GNL=(()=>{
  o.refresh();
  return o})();
 /*GNL-END*/
+
+
+
+
 
 
 /*GNA-UI-START*/
@@ -9456,7 +9516,7 @@ const GNL=(()=>{
  function wireEyes(){card.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye);i.type=i.type==='password'?'text':'password'})}
  const IC_LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.4"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="16" r="1.3" fill="currentColor"/></svg>';
   let brandMode='login';
-  const BRM={login:['🔐 ورود به سامانه','نام کاربری، رمز عبور و تأیید انسانی را وارد کنید'],setup:['🆕 ثبت‌نام','ساخت حساب مدیر — مرحله‌ی ۱ از ۲'],setup2:['🆕 ثبت‌نام','کد بازیابی — مرحله‌ی ۲ از ۲'],recover:['🔑 بازیابی رمز عبور','با کد بازیابی یا کد مدیر'],recover2:['🔑 بازیابی رمز عبور','کد بازیابی جدید شما'],migrate:['🔒 رمزنگاری داده','فعال‌سازی یک‌باره']};
+  const BRM={login:['🔐 ورود به سامانه','نام کاربری، رمز عبور و تأیید انسانی را وارد کنید'],setup0:['🆕 ثبت‌نام','تأیید لایسنس — مرحله‌ی ۱ از ۳'],setup:['🆕 ثبت‌نام','ساخت حساب — مرحله‌ی ۲ از ۳'],setup2:['🆕 ثبت‌نام','کد بازیابی — مرحله‌ی ۳ از ۳'],recover:['🔑 بازیابی رمز عبور','با کد بازیابی یا کد مدیر'],recover2:['🔑 بازیابی رمز عبور','کد بازیابی جدید شما'],migrate:['🔒 رمزنگاری داده','فعال‌سازی یک‌باره']};
   const brandH=()=>{const b=BRM[brandMode]||BRM.login;return '<div class="gnb"><div class="gnbadge">'+IC_LOCK+'</div><div class="gnn">ژئونگار</div><div class="gnmode gnmode-'+brandMode+'">'+b[0]+'</div><div class="gns">'+b[1]+'</div></div>'};
  /* --- کد مدیر: تأیید با محدودیت تلاش --- */
  let admMsg='';
@@ -9474,11 +9534,15 @@ const GNL=(()=>{
   return pwField('gnAC',need,'off')+'<button type="button" class="gnbtn g" id="gnLic" style="margin-bottom:8px">دریافت بستهٔ فعال‌سازی (QR، لینک، فایل)</button>'}
  const licUserAttr=()=>!window.GN_FIELD&&GNL.ok()?'readonly value="'+E(GNL.name())+'"':'value="'+E(lastU)+'"';
  function licWire(){if($('gnLic'))$('gnLic').onclick=()=>GNL.show(renderSetup);
-  if(window.GN_FIELD)return;if(GNL.st===undefined)GNL.refresh().then(()=>{if(brandMode==='setup')renderSetup()});
+  if(window.GN_FIELD)return;if(GNL.st===undefined)GNL.refresh().then(()=>{if(brandMode==='setup'||brandMode==='setup0')renderSetup()});
   else if(GNL.pend()){const pt=GNL.pend();GNL.clearPend();setTimeout(()=>GNL.show(renderSetup,pt),60)}}
 /* --- setup --- */
  let preRec=null;
+ let admMode=false;
  function renderSetup(){
+  if(!window.GN_FIELD&&!GNL.ok()&&!admMode){brandMode='setup0';stop();mark();
+   card.innerHTML=brandH()+'<p class="gnh"><b>اول لایسنس، بعد ثبت‌نام.</b><br>برای ساخت حساب باید ابتدا «بستهٔ فعال‌سازی» را از مدیر سامانه بگیرید و تأیید کنید؛ سپس نام کاربری و رمز عبور را می‌سازید. بسته فقط روی همین دستگاه کار می‌کند.</p><div class="gnm ok" style="display:block">کد دستگاه شما: <b dir="ltr" style="font-family:monospace">'+E(GNL.dev())+'</b> — این کد را به مدیر بدهید.</div><button type="button" class="gnbtn" id="gnLic" style="margin-top:10px">دریافت و تأیید لایسنس (QR، لینک، فایل)</button><button type="button" class="gnbtn g" id="gnAdm" style="margin-top:8px">کد مدیر دارم (روش اضطراری)</button>';
+   licWire();$('gnAdm').onclick=()=>{admMode=true;renderSetup()};return}
   brandMode='setup';stop();mark();
   card.innerHTML=brandH()+`<p class="gnh">برای اولین استفاده یک حساب مدیر بسازید. رمز عبور فقط به‌صورت هش روی همین دستگاه ذخیره می‌شود. همین رمز، لایه‌های ذخیره‌شده‌ی گوشی را هم رمزنگاری (AES-256) می‌کند.${window.GN_FIELD?'':' برای ساخت حساب، کد مدیر لازم است؛ آن را از مدیر سامانه بگیرید.'}</p>`+licTop()+fld('gnU','نام کاربری (حداقل ۳ کاراکتر)','text','autocomplete="username" '+licUserAttr())+pwField('gnP','رمز عبور (حداقل ۷؛ حرف بزرگ و کوچک، عدد، نماد)','new-password')+pwField('gnP2','تکرار رمز عبور','new-password')+msgH()+'<button type="button" class="gnbtn" id="gnGo">ساخت حساب</button>';
   wireEyes();licWire();$('gnGo').onclick=doSetup;card.onkeydown=e=>{if(e.key==='Enter')doSetup()}}
