@@ -6,7 +6,7 @@
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.10-r25';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.10-r27';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
 const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1686,7 +1686,7 @@ new LocCtl().addTo(map);
 const RtCtl=L.Control.extend({options:{position:'topright'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar loc-ctl rt-ctl');d.appendChild($('rtBtn'));L.DomEvent.disableClickPropagation(d);return d}});
 new RtCtl().addTo(map);
 const zmU=()=>{$('zm').textContent='زوم '+(Math.round(map.getZoom()*10)/10)};map.on('zoom zoomend',zmU);zmU();
-function onOv(e,on){const L_=layers.find(l=>l.lyr===e.layer);if(L_&&L_.on!==on){L_.on=on;saveL(L_);renderList()}}
+function onOv(e,on){let L_;try{L_=layers.find(l=>l.lyr===e.layer)}catch(_){return}/* هنگام راه‌اندازی layers هنوز ساخته نشده؛ روشن‌بودن لایه‌ی پوششی ذخیره‌شده نباید برنامه را از کار بیندازد */if(L_&&L_.on!==on){L_.on=on;saveL(L_);renderList()}}
 map.on('overlayadd',e=>onOv(e,true));map.on('overlayremove',e=>onOv(e,false));
 
 /* ---------- Map-layer thumbnails: one tile of every map at the current view (browser / service-worker cache) ---------- */
@@ -11113,7 +11113,10 @@ function layout(){const need=Math.abs(R)>.3||Math.abs(Rt)>.3||!!gest,w=wrap.clie
  if(need&&(!exp||od!==d)){exp=true;od=d;s.inset='auto';s.left='50%';s.top='50%';s.width=d+'px';s.height=d+'px';s.marginLeft=s.marginTop=(-d/2)+'px';map.invalidateSize({animate:false});origins()}
  else if(!need&&exp){exp=false;od=0;s.inset='';s.left=s.top=s.width=s.height=s.marginLeft=s.marginTop=s.transform='';map.invalidateSize({animate:false})}}
 /* برچسب‌های داخل تصویر نقشه‌ی پایه (مثل Google Hybrid) با نقشه می‌چرخند و قابل برگرداندن نیستند؛ هنگام چرخش، نسخه‌ی بدون برچسب همان نقشه جایگزین می‌شود تا فقط برچسب‌های خود برنامه (که همیشه افقی‌اند) بماند */
-const GN_NOLAB=u=>{if(typeof u!=='string')return null;if(/google\.com\/vt\//.test(u)&&/lyrs=y(?=&|$)/.test(u))return u.replace(/(lyrs=)y(?=&|$)/,'$1s');return null};
+const GN_ESRI_IMG='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const GN_NOLAB=u=>{if(typeof u!=='string')return null;
+ if(/google\.com\/vt\//.test(u)&&/lyrs=(y|m|p|r|t|h)(?=&|$)/.test(u))return u.replace(/(lyrs=)(y|m|p|r|t|h)(?=&|$)/,'$1s');
+ if(/openstreetmap\.org|opentopomap\.org|cartocdn\.com|World_Street_Map|World_Topo_Map|Canvas\/World|NatGeo_World/.test(u))return GN_ESRI_IMG;return null};
 let lblOff=false,lblHid=[];
 function lblSwap(l,off){if(!(l instanceof L.TileLayer)||typeof l._url!=='string')return false;
  if(off){const nu=GN_NOLAB(l._gnU0||l._url);if(nu&&!l._gnU0){l._gnU0=l._url;l.setUrl(nu);return true}return !!l._gnU0}
@@ -11121,8 +11124,8 @@ function lblSwap(l,off){if(!(l instanceof L.TileLayer)||typeof l._url!=='string'
 /* برچسب‌های تصویری (لایهٔ «فقط برچسب» و برچسب داخل نقشه‌ی پایه) با نقشه می‌چرخند؛ تا ۹۰ درجه خوانا هستند و بالاتر از آن موقتاً خاموش می‌شوند */
 function gnBaseLbl(Rv){const a=Math.abs(Rv),want=lblOff?a>85:a>90;if(want===lblOff)return;lblOff=want;window.__gnLblBusy=true;
  try{if(want){lblHid=[];(typeof baseList!=='undefined'?baseList:[]).filter(d=>d.overlay&&d.lbl).forEach(d=>{const l=baseL[d.id];if(l&&map.hasLayer(l)){lblHid.push(l);map.removeLayer(l)}});
-  map.eachLayer(l=>{lblSwap(l,true)});
-  if(lblHid.length)toast('برچسب‌های تصویری بالاتر از ۹۰ درجه موقتاً خاموش شد (وارونه نشوند)؛ با برگشت زیر ۹۰ درجه روشن می‌شود',4500)}
+  let sw=0;map.eachLayer(l=>{if(lblSwap(l,true)&&l._gnU0)sw++});
+  if(lblHid.length||sw)toast('چرخش بیش از ۹۰ درجه: برچسب‌های روی نقشه موقتاً خاموش شد (نقشه‌ی پایه بدون برچسب نمایش داده می‌شود تا نوشته‌ها وارونه نشوند)؛ با برگشت زیر ۹۰ درجه برمی‌گردد',4500)}
  else{lblHid.forEach(l=>{try{map.addLayer(l)}catch(e){}});lblHid=[];map.eachLayer(l=>lblSwap(l,false))}}finally{window.__gnLblBusy=false}}
 map.on('layeradd',e=>{const l=e.layer;if(l instanceof L.TileLayer&&typeof l._url==='string'){if(lblOff)lblSwap(l,true);else if(l._gnU0)lblSwap(l,false)}});
 window.gnBaseLblState=()=>({off:lblOff,hid:lblHid.length});
