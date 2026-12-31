@@ -6,7 +6,7 @@
 <script>
 /* ترتیب: لوگو ← اعلان نسخه‌ی جدید ← صفحه‌ی ورود با نسخه‌ی جدید */
 try{if(sessionStorage.getItem('gnSkipSp')){sessionStorage.removeItem('gnSkipSp');const st=document.createElement('style');st.textContent='#startupSplash{display:none!important}';document.documentElement.appendChild(st)}}catch(e){}
-window.gnVer=(async()=>{const PV='webgis-v01.01.10-r23';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
+window.gnVer=(async()=>{const PV='webgis-v01.01.10-r25';try{const sw=navigator.serviceWorker;if(!sw||!sw.controller||!navigator.onLine||!window.caches)return;
 const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('./sw.js?u='+Date.now(),{cache:'no-store',signal:c.signal})).text();clearTimeout(t);
 const v=(x.match(/const V='([^']+)'/)||[])[1];if(v&&v!==PV&&sessionStorage.getItem('gnU')!==v&&sessionStorage.getItem('gnLater')!==v)window.gnUpd=v}catch(e){}})();
 (async()=>{await window.gnVer;const v=window.gnUpd;if(!v)return;const z=ms=>new Promise(r=>setTimeout(r,ms));
@@ -382,7 +382,7 @@ html,body{overscroll-behavior-y:contain}
 
 
 /* ===== login gate / session / security page (v1.05.49) ===== */
-html.gn-locked body>*:not(#gnGate):not(#startupSplash):not(#gnUpd){visibility:hidden!important}
+html.gn-locked body>*:not(#gnGate):not(#startupSplash):not(#gnUpd):not(#gnBoot){visibility:hidden!important}
 #gnGate{position:fixed;inset:0;z-index:19000;display:none;align-items:center;justify-content:center;padding:18px;overflow:auto;background:radial-gradient(circle at 50% 30%,#eaf5f2 0,#d3e6e0 55%,#bcd6cf 100%);font-family:inherit}
 html[data-theme=dark] #gnGate{background:radial-gradient(circle at 50% 30%,#232b33 0,#14181d 70%)}
 #gnCard{width:100%;max-width:380px;background:#fff;color:#17261f;border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.22);padding:22px 20px 18px;margin:auto}
@@ -1622,6 +1622,16 @@ button:disabled{opacity:.55}
 <script src="lib/turf.min.js"></script>
 <script src="lib/jszip.min.js"></script>
 <script src="mbtiles.js"></script>
+<script>/* GN-BOOT: تشخیص ناقص بودن فایل‌های برنامه (مثلاً پوشه‌ی lib روی گیت‌هاب بارگذاری نشده) */
+(function(){var fe=null,shown=false;addEventListener('error',function(e){if(!fe&&e&&e.message)fe=e.message+(e.lineno?' (خط '+e.lineno+')':'')});
+var FILES=['lib/leaflet.min.js','lib/turf.min.js','lib/jszip.min.js','mbtiles.js'];
+function reset(){var P=[];try{if(navigator.serviceWorker)P.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}))}catch(e){}try{if(window.caches)P.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}))}catch(e){}Promise.all(P).catch(function(){}).then(function(){location.reload()})}
+window.__gnBootFail=function(why){if(shown)return;shown=true;var d=document.createElement('div');d.id='gnBoot';d.dir='rtl';d.style.cssText='visibility:visible;position:fixed;left:8px;right:8px;top:8px;z-index:2147483647;background:#fff3cd;color:#5c3b00;border:2px solid #e0a800;border-radius:12px;padding:12px;font:14px/1.9 sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3)';
+ var h='<b>⚠️ فایل‌های برنامه کامل بارگذاری نشده است</b><br>'+why+'<br><small>اگر برنامه را روی GitHub Pages یا هاست گذاشته‌اید، باید تمام فایل‌ها و پوشه‌ها (به‌ویژه پوشه‌ی <b>lib</b> و فایل <b>mbtiles.js</b>) کنار index.html باشند. اگر نسخه‌ی قدیمی در حافظه مانده، دکمه‌ی زیر را بزنید.</small><br>';
+ d.innerHTML=h;var b=document.createElement('button');b.textContent='پاک‌سازی حافظهٔ برنامه و بارگذاری مجدد';b.style.cssText='margin-top:6px;padding:10px 14px;border:0;border-radius:10px;background:#0f766e;color:#fff;font:700 14px sans-serif';b.onclick=reset;d.appendChild(b);var c=document.createElement('button');c.textContent='بازنشانی تنظیمات نقشه (حساب و لایه‌ها پاک نمی‌شود)';c.style.cssText='margin:6px 0 0 6px;padding:10px 14px;border:0;border-radius:10px;background:#b45309;color:#fff;font:700 14px sans-serif';c.onclick=function(){try{Object.keys(localStorage).filter(function(k){return /^(lite:)?(webgis_|mbt_)/.test(k)}).forEach(function(k){localStorage.removeItem(k)})}catch(e){}reset()};d.appendChild(c);(document.body||document.documentElement).appendChild(d)};
+window.__gnFirstErr=function(){return fe};
+if(typeof L==='undefined'||typeof turf==='undefined'||typeof JSZip==='undefined'){var miss=[];Promise.all(FILES.map(function(u){return fetch(u,{method:'HEAD',cache:'no-store'}).then(function(r){if(!r.ok)miss.push(u)}).catch(function(){miss.push(u+' (عدم دسترسی)')})})).then(function(){window.__gnBootFail(miss.length?'فایل‌های یافت‌نشده روی سرور:<br><b dir="ltr" style="display:block;text-align:left">'+miss.join('<br>')+'</b>':'کتابخانه‌های نقشه اجرا نشدند (احتمالاً نسخهٔ قدیمی یا ناقص در حافظه).')})}})();
+</script>
 <script>
 /* پروفایل امن: false = هیچ درخواستی به منابع عمومی اینترنت ارسال نمی‌شود (نقشه فقط MBTiles یا سرور کاشی داخلی) */
 const GN_ONLINE=(()=>{try{if(localStorage.getItem('gn_net')!=='off')return true;if(navigator.onLine!==false&&sessionStorage.getItem('gn_net_keep')!=='1'){localStorage.setItem('gn_net','on');return true}return false}catch(e){return true}})();
@@ -3706,7 +3716,7 @@ const LabelLayer=L.Layer.extend({
   for(const it of this._items){
    if(!b.contains([it.lat,it.lng]))continue;
    if(symHidden(L_,it.f))continue;
-   const p=m.latLngToContainerPoint([it.lat,it.lng]),ox=p.x,oy=p.y+(it.pt?dy:0),qx=ox-hx,qy=oy-hy;
+   const p=m.latLngToContainerPoint([it.lat,it.lng]),ox=p.x+(it.pt?dy*sr:0),oy=p.y+(it.pt?dy*cr:0),qx=ox-hx,qy=oy-hy;
    vis.push({x:RR?hx+qx*cr-qy*sr:ox,y:RR?hy+qx*sr+qy*cr:oy,ox,oy,w:ctx.measureText(it.t).width+6,h:fs+4,it})}
   const placed=labPlace(vis,1200);
   for(const v of placed){
@@ -3715,7 +3725,7 @@ const LabelLayer=L.Layer.extend({
    if(lab.halo!=='none'){ctx.lineWidth=Math.max(3,fs/4);ctx.strokeStyle=lab.halo;ctx.strokeText(it.t,0,0)}
    ctx.fillStyle=lab.color==='auto'?(symColor(L_,it.f)||L_.color):lab.color;ctx.fillText(it.t,0,0);ctx.restore()}}
 });
-let _labT=0;window.gnLabRefresh=function(){if(_labT)return;_labT=setTimeout(()=>{_labT=0;try{_labAll.forEach(x=>{if(x._map&&x._c)x._draw()})}catch(e){}},90)};
+let _labT=0;window.gnLabRefresh=function(){if(_labT)return;_labT=setTimeout(()=>{_labT=0;try{_labAll.forEach(x=>{if(x._map&&x._c)x._draw()})}catch(e){}},40)};
 function labApply(L_){
  const on=!!(L_.lab&&L_.lab.on);
  if(!on){if(L_.labL&&map.hasLayer(L_.labL))map.removeLayer(L_.labL);saveL(L_);return}
@@ -4029,8 +4039,8 @@ const BigPts=L.Layer.extend({
   for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){const c=cy*G+cx;for(let k=g.start[c];k<g.start[c+1];k++){const i=g.items[k];if(this._lng[i]>=w&&this._lng[i]<=e&&this._lat[i]>=s&&this._lat[i]<=n)out.push(i)}}
   return out},
  onAdd(map){this._map=map;const c=this._cv=document.createElement('canvas');c.className='leaflet-zoom-animated';c.style.cssText='position:absolute;left:0;top:0;pointer-events:none';map.getPanes().overlayPane.appendChild(c);
-  map.on('move zoom moveend zoomend resize viewreset',this._sched,this);map.on('click',this._click,this);this._sched()},
- onRemove(map){map.off('move zoom moveend zoomend resize viewreset',this._sched,this);map.off('click',this._click,this);if(this._cv)this._cv.remove();this._cv=null;cancelAnimationFrame(this._raf)},
+  map.on('move zoom moveend zoomend resize viewreset gnrot',this._sched,this);map.on('click',this._click,this);this._sched()},
+ onRemove(map){map.off('move zoom moveend zoomend resize viewreset gnrot',this._sched,this);map.off('click',this._click,this);if(this._cv)this._cv.remove();this._cv=null;cancelAnimationFrame(this._raf)},
  _sched(){if(!this._cv||this._raf)return;this._raf=requestAnimationFrame(()=>{this._raf=0;this._draw()})},
  _wp(lat,lng,z){const s=256*Math.pow(2,z),r=lat*Math.PI/180;return[(lng+180)/360*s,(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*s]},
  _clusters(z){
@@ -4043,6 +4053,7 @@ const BigPts=L.Layer.extend({
   if(cv.width!==Math.round(sz.x*dpr)||cv.height!==Math.round(sz.y*dpr)){cv.width=Math.round(sz.x*dpr);cv.height=Math.round(sz.y*dpr);cv.style.width=sz.x+'px';cv.style.height=sz.y+'px'}
   L.DomUtil.setPosition(cv,map.containerPointToLayerPoint([0,0]));
   const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,sz.x,sz.y);
+  const rr=((window.gnRot&&gnRot.get().R)||0)*Math.PI/180;
   this._vis=null;if(!this._n)return;
   const L_=this.L_,b=map.getBounds().pad(.04),z=map.getZoom(),idx=this._query(b.getWest(),b.getSouth(),b.getEast(),b.getNorth());
   const pb=map.getPixelBounds(),ox=pb.min.x,oy=pb.min.y,pw=map.getPixelOrigin();
@@ -4053,7 +4064,7 @@ const BigPts=L.Layer.extend({
    for(const c of list){const x=c.x-ox,y=c.y-oy;if(x<-40||y<-40||x>sz.x+40||y>sz.y+40)continue;out.push({x,y,c:c.c,i:c.i});
     if(c.c===1){ctx.beginPath();ctx.arc(x,y,6,0,6.2832);ctx.fillStyle=this._pal[this._ci[c.i]]||col;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();continue}
     const r=Math.min(26,10+Math.log2(c.c)*2.2);ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fillStyle=col;ctx.globalAlpha=.88;ctx.fill();ctx.globalAlpha=1;ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke();
-    ctx.fillStyle='#fff';ctx.fillText(c.c>=1000?(c.c/1000).toFixed(c.c>=10000?0:1)+'k':String(c.c),x,y)}
+    ctx.save();ctx.translate(x,y);if(rr)ctx.rotate(-rr);ctx.fillStyle='#fff';ctx.fillText(c.c>=1000?(c.c/1000).toFixed(c.c>=10000?0:1)+'k':String(c.c),0,0);ctx.restore()}
    this._vis={mode:'c',out};return}
   const icon=L_.icon,out=new Array(idx.length);
   if(icon==='circle'){
@@ -4063,7 +4074,7 @@ const BigPts=L.Layer.extend({
   }else{
    const path=icP2D(icon),anch=!!((ICONS[icon]||[])[2]);
    for(let k=0;k<idx.length;k++){const i=idx[k],p=toScr(this._lat[i],this._lng[i]);out[k]={x:p[0],y:p[1],i};
-    ctx.save();ctx.translate(p[0],p[1]);ctx.translate(-13,-(anch?25:13));ctx.scale(26/24,26/24);ctx.lineJoin='round';ctx.fillStyle=this._pal[this._ci[i]];ctx.fill(path);ctx.lineWidth=3.4;ctx.strokeStyle='rgba(0,0,0,.35)';ctx.stroke(path);ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke(path);
+    ctx.save();ctx.translate(p[0],p[1]);if(rr)ctx.rotate(-rr);ctx.translate(-13,-(anch?25:13));ctx.scale(26/24,26/24);ctx.lineJoin='round';ctx.fillStyle=this._pal[this._ci[i]];ctx.fill(path);ctx.lineWidth=3.4;ctx.strokeStyle='rgba(0,0,0,.35)';ctx.stroke(path);ctx.lineWidth=1.5;ctx.strokeStyle='#fff';ctx.stroke(path);
     if(icon==='pin'){ctx.fillStyle='#fff';ctx.fill(icP2D('pinDot'))}ctx.restore()}}
   this._vis={mode:'p',out}},
  _proxy(i){const L_=this.L_,f=this._fs[this._fi[i]],me=this;return{feature:f,_wgFeature:f,_pp:null,getPopup(){return this._pp},bindPopup(fn){this._pp=fn;return this},openPopup(ll){L.popup({offset:[0,-6]}).setLatLng(ll||L.latLng(me._lat[i],me._lng[i])).setContent(typeof this._pp==='function'?this._pp(this):this._pp).openOn(me._map)},getLatLng(){return L.latLng(me._lat[i],me._lng[i])}}},
@@ -9654,7 +9665,7 @@ const GNL=(()=>{
    if(x.locked)await log('lock','قفل '+fa(x.ms/60000)+' دقیقه‌ای',u.slice(0,40));
    if(x.captcha)captcha=GNA.mkCaptcha();
    busy=false;setMsg(x.locked?'':'نام کاربری یا رمز عبور درست نیست.');renderLogin()
-  }catch(e){busy=false;setMsg('خطای غیرمنتظره: '+e.message);renderLogin()}}
+  }catch(e){busy=false;if(/GNSEC|is not defined/.test(String(e&&e.message))&&window.__gnBootFail){window.__gnBootFail('برنامه به‌طور کامل اجرا نشده است'+(window.__gnFirstErr&&window.__gnFirstErr()?'<br><small dir="ltr" style="display:block;text-align:left">'+String(window.__gnFirstErr()).replace(/</g,'&lt;')+'</small>':''));setMsg('برنامه کامل اجرا نشد'+(window.__gnFirstErr&&window.__gnFirstErr()?' — خطای اصلی: '+window.__gnFirstErr():'')+' — کادر زرد بالای صفحه را ببینید.')}else setMsg('خطای غیرمنتظره: '+e.message);renderLogin()}}
  /* --- فعال‌سازی یک‌باره‌ی رمزنگاری برای حساب‌های قدیمی --- */
  function renderMigrate(A,p){
   brandMode='migrate';stop();mark();
@@ -11115,7 +11126,7 @@ function gnBaseLbl(Rv){const a=Math.abs(Rv),want=lblOff?a>85:a>90;if(want===lblO
  else{lblHid.forEach(l=>{try{map.addLayer(l)}catch(e){}});lblHid=[];map.eachLayer(l=>lblSwap(l,false))}}finally{window.__gnLblBusy=false}}
 map.on('layeradd',e=>{const l=e.layer;if(l instanceof L.TileLayer&&typeof l._url==='string'){if(lblOff)lblSwap(l,true);else if(l._gnU0)lblSwap(l,false)}});
 window.gnBaseLblState=()=>({off:lblOff,hid:lblHid.length});
-function setRot(v){R=nrm(v);layout();if(exp)mapEl.style.transform='rotate('+R+'deg)';root.style.setProperty('--rot',R+'deg');if(needle)needle.style.transform='rotate('+R+'deg)';if(window.gnLabRefresh)gnLabRefresh();gnBaseLbl(R)}
+function setRot(v){R=nrm(v);layout();if(exp)mapEl.style.transform='rotate('+R+'deg)';root.style.setProperty('--rot',R+'deg');if(needle)needle.style.transform='rotate('+R+'deg)';if(window.gnLabRefresh)gnLabRefresh();gnBaseLbl(R);map.fire('gnrot')}
 function tick(){raf=0;const d=nrm(Rt-R);if(Math.abs(d)>.15){setRot(R+d*.2);raf=requestAnimationFrame(tick)}else if(R!==Rt){setRot(Rt)}}
 const kick=()=>{if(!raf)raf=requestAnimationFrame(tick)};
 window.gnRot={get:()=>({R,Rt,exp,od,auto,en}),set:v=>{if(!en)return;auto=false;Rt=nrm(v);setRot(Rt)},north:()=>{auto=false;Rt=0;kick()},snap:()=>{Rt=0;gest=null;setRot(0)},enabled:()=>en,toggle:()=>toggle()};
@@ -11143,6 +11154,7 @@ const dm=L.Draggable.prototype._onMove;L.Draggable.prototype._onMove=function(e)
 /* آیکون‌ها، پنجره‌ها و برچسب‌ها صاف می‌مانند: مبدأ چرخش را روی نقطه‌ی لنگر می‌گذاریم */
 const pu=L.Popup.prototype._updatePosition;L.Popup.prototype._updatePosition=function(){const r=pu.apply(this,arguments),c=this._container;if(c){const p=L.DomUtil.getPosition(c);c.style.transformOrigin=(c.offsetWidth/2+p.x)+'px '+(c.offsetHeight+p.y)+'px'}return r};
 const tp=L.Tooltip.prototype._setPosition;L.Tooltip.prototype._setPosition=function(){const r=tp.apply(this,arguments),c=this._container;if(c){const p=L.DomUtil.getPosition(c);c.style.transformOrigin=(c.offsetWidth/2+p.x)+'px '+(c.offsetHeight/2+p.y)+'px'}return r};
+const ppu=L.Popup.prototype._updatePosition;L.Popup.prototype._updatePosition=function(){const r=ppu.apply(this,arguments),c=this._container;if(c&&this._map){const p=L.DomUtil.getPosition(c),o=L.point(this.options.offset||[0,7]);c.style.transformOrigin=(c.offsetWidth/2-o.x+p.x)+'px '+(c.offsetHeight+(parseFloat(getComputedStyle(c).marginBottom)||0)-o.y+p.y)+'px'}return r};
 const mp=L.Marker.prototype._setPos;L.Marker.prototype._setPos=function(){const r=mp.apply(this,arguments),i=this._icon;if(i){const p=L.DomUtil.getPosition(i);i.style.transformOrigin=(-(parseFloat(i.style.marginLeft)||0)+p.x)+'px '+(-(parseFloat(i.style.marginTop)||0)+p.y)+'px'}return r};
 ['fitBounds','flyToBounds','flyTo'].forEach(n=>{const f=map[n];map[n]=function(){if(R||Rt||exp){auto=false;Rt=0;setRot(0)}return f.apply(this,arguments)}});
 /* چرخش دو انگشتی */
